@@ -1,0 +1,28 @@
+{
+  "name": "shell-bro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js",
+    "tauri": "tauri",
+    "plugin:export": "node scripts/export-theme.mjs",
+    "format": "prettier --write src tests scripts examples docs README.md \"*.{js,json,html}\"",
+    "format:check": "prettier --check src tests scripts examples docs README.md \"*.{js,json,html}\""
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "prettier": "^3.10.2",
+    "vite": "^6.0.0"
+  }
+}

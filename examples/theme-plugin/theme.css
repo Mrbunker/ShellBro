@@ -1,0 +1,39 @@
+.paper-theme {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr);
+  background: var(--paper-bg, #fff);
+}
+.paper-theme header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 14px 82px;
+  border-bottom: 1px solid #e8e5e0;
+}
+.paper-theme #address-form {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+.paper-theme #address {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+}
+.paper-settings[data-slot="button"] {
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #777;
+}
+.paper-settings span {
+  display: flex;
+}
+.paper-settings .icon {
+  width: 19px;
+  height: 19px;
+}

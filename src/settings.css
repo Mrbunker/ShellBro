@@ -1,0 +1,449 @@
+:root {
+  color-scheme: light;
+  --ui-radius: 8px;
+  --ui-font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  --ui-font-size: 13px;
+  --ui-ring: #e5e5e5;
+  --ui-ring-border: #929292;
+}
+.theme-trigger {
+  width: 100%;
+  height: 34px;
+  font-family: var(--ui-font-sans);
+}
+.theme-options {
+  z-index: 60;
+  min-width: var(--ui-anchor-width, 104px);
+}
+#settings-dialog {
+  width: min(520px, calc(100vw - 40px));
+  padding: 0;
+  gap: 0;
+  border-radius: 12px;
+  box-shadow: 0 24px 80px #0003;
+}
+#settings-dialog,
+#settings-dialog * {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+#settings-dialog :is(button, a),
+#settings-dialog :is(button, a) * {
+  cursor: pointer;
+}
+.settings-backdrop {
+  background: #0003;
+}
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid #ebebeb;
+}
+.settings-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.settings-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 22px;
+  line-height: 1;
+}
+.settings-close svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.settings-content {
+  padding: 24px;
+  color: #262626;
+}
+.settings-content section + section {
+  border-top: 1px solid #ececec;
+  margin-top: 24px;
+  padding-top: 24px;
+}
+.settings-content h2 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.settings-content p {
+  font-size: 12px;
+  color: #888;
+  line-height: 1.7;
+  margin: 0 0 14px;
+}
+.settings-avatar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.settings-avatar-image {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.settings-avatar-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.avatar-actions [data-slot="button"] {
+  height: 32px;
+}
+.settings-avatar p {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+#avatar-error {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #b35555;
+}
+.wc-settings[data-slot="button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: #70706f;
+  padding: 4px;
+}
+.wc-settings:hover {
+  background: #dcdedd;
+}
+.wc-settings:active {
+  background: #d2d2d2;
+}
+.wc-settings span {
+  display: flex;
+}
+.wc-settings .icon {
+  width: 22px;
+  height: 22px;
+}
+[data-slot],
+.wechat-shell {
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-nav,
+.wc-header-tools,
+.wc-composer-bottom {
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.browser-hidden [data-browser-slot] iframe {
+  visibility: hidden;
+}
+body.resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+body.resizing * {
+  cursor: col-resize !important;
+}
+#settings-dialog {
+  width: min(760px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+}
+.settings-layout {
+  display: grid;
+  grid-template-columns: 154px minmax(0, 1fr);
+  min-height: 360px;
+  overflow: hidden;
+}
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px 10px;
+  background: #f8f8f9;
+  border-right: 1px solid #ebebed;
+}
+.settings-nav-item[data-slot="button"] {
+  width: 100%;
+  min-height: 36px;
+  height: auto;
+  padding: 9px 12px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  border: 0;
+  background: transparent;
+  color: #777;
+  font-weight: 400;
+  border-radius: 8px;
+}
+.settings-nav-item[data-slot="button"]:hover {
+  background: #ededf0;
+  color: #333;
+}
+.settings-nav-item[data-slot="button"][aria-current="page"] {
+  background: #e9e9ec;
+  color: #222;
+  font-weight: 500;
+}
+.settings-content {
+  min-width: 0;
+  overflow-y: auto;
+}
+.settings-content [hidden] {
+  display: none;
+}
+.settings-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.settings-section-heading h2 {
+  margin: 0;
+}
+.message-actions {
+  display: flex;
+  gap: 6px;
+}
+.message-actions [data-slot="button"] {
+  height: 28px;
+  padding-inline: 9px;
+  font-size: 11px;
+}
+#message-json {
+  width: 100%;
+  height: 230px;
+  resize: vertical;
+  min-height: 140px;
+  max-height: 360px;
+  border-radius: 8px;
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  padding: 12px;
+  tab-size: 2;
+}
+.message-editor-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #999;
+  margin-top: 8px;
+}
+#message-json-error {
+  font-size: 12px;
+  color: #b35555;
+  line-height: 1.6;
+  margin-top: 6px;
+}
+@media (max-width: 640px) {
+  .settings-layout {
+    grid-template-columns: 122px minmax(0, 1fr);
+  }
+  .settings-content {
+    padding: 18px;
+  }
+  .settings-nav-item[data-slot="button"] {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  .settings-section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .settings-avatar {
+    align-items: flex-start;
+  }
+  .avatar-actions {
+    flex-wrap: wrap;
+  }
+}
+.plugin-install-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plugin-install-form [data-slot="input"] {
+  flex: 1;
+  min-width: 0;
+}
+.plugin-preview-hint,
+.plugin-status {
+  margin-top: 8px;
+  color: #888;
+  font-size: 12px;
+}
+.settings-error {
+  color: #b35555;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.installed-plugins {
+  margin-top: 16px;
+}
+.installed-plugin {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-top: 1px solid #eee;
+}
+.installed-plugin > div:first-child {
+  min-width: 0;
+}
+.installed-plugin strong {
+  font-size: 13px;
+}
+.installed-plugin span {
+  color: #999;
+  font-size: 11px;
+  margin-left: 8px;
+}
+.installed-plugin p {
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  font-size: 11px;
+}
+.plugin-actions {
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+}
+.plugin-actions [data-slot="button"] {
+  height: 28px;
+  padding-inline: 8px;
+  font-size: 11px;
+}
+.plugin-field [data-slot="input"],
+.plugin-field [data-slot="textarea"] {
+  width: 100%;
+}
+.plugin-field [data-slot="textarea"] {
+  min-height: 150px;
+  font-family: var(--ui-font-mono);
+}
+.settings-header {
+  flex-shrink: 0;
+}
+.settings-nav {
+  overflow-y: auto;
+}
+
+.radio-choices {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.radio-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #444;
+  cursor: pointer;
+}
+.radio-choice [data-slot="radio"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.settings-section-heading h2 {
+  margin: 0;
+}
+.bookmark-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.bookmark-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.bookmark-editor > div {
+  display: flex;
+  gap: 8px;
+}
+.managed-bookmarks {
+  margin-top: 16px;
+}
+.managed-bookmark {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+.managed-bookmark > div:first-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.managed-bookmark strong,
+.managed-bookmark small {
+  font-weight: 400;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.managed-bookmark small {
+  color: #999;
+  font-size: 11px;
+}
+.managed-bookmark > div:last-child {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.managed-bookmark [data-slot="button"] {
+  height: 28px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0;
+  font-size: 13px;
+}

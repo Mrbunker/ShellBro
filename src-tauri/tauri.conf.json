@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "shell-bro",
+  "version": "0.1.0",
+  "identifier": "com.shellbrowser.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' theme: http://theme.localhost; connect-src ipc: http://ipc.localhost data: theme: http://theme.localhost; style-src 'self' 'unsafe-inline' theme: http://theme.localhost; img-src 'self' data: theme: asset: http: https:",
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["icons/icon.png"]
+  }
+}

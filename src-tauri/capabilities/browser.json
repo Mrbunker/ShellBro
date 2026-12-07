@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-conversation",
+  "description": "The local conversation receives spacing updates; external websites have no permissions.",
+  "webviews": ["browser"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-is-focused"]
+}

@@ -1,0 +1,8 @@
+Su Xiaobo: image supplied by the user.
+Other profile photos: Lorem Picsum, sourced from Unsplash.
+self.jpg: https://picsum.photos/id/237/160/160
+pepper.jpg: https://picsum.photos/id/1025/160/160
+colleague.jpg: https://picsum.photos/id/1011/160/160
+group-one.jpg: https://picsum.photos/id/1024/160/160
+group-two.jpg: https://picsum.photos/id/1035/160/160
+share.jpg: https://picsum.photos/id/1040/160/160

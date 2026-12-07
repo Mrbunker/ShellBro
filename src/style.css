@@ -1,0 +1,81 @@
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  color: #202020;
+  background: #f8f8f8;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+body:not(.start-page) {
+  cursor: default;
+}
+body:not(.start-page)
+  :where(
+    input:not([type]),
+    input[type="text"],
+    input[type="search"],
+    input[type="url"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    [contenteditable="true"]
+  ) {
+  cursor: text;
+}
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+input,
+select {
+  font-family: inherit;
+}
+[data-browser-slot] {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+[data-browser-slot] iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+body.start-page {
+  height: auto;
+  min-height: 100vh;
+  overflow: auto;
+}
+html:has(body.start-page) {
+  overflow: auto;
+}
+body.preview .window-drag::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: #ff6059;
+  border-radius: 50%;
+  box-shadow:
+    18px 0 #ffbd2e,
+    36px 0 #28c940;
+  margin: 17px 0 0 10px;
+}
+
+body:not(.start-page),
+body:not(.start-page) *:not([data-browser-slot]):not([data-browser-slot] *) {
+  user-select: none;
+  -webkit-user-select: none;
+}

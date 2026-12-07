@@ -1,0 +1,12 @@
+{
+  "scripts": {
+    "tauridev": {
+      "type": "service",
+      "command": "pnpm run tauri dev"
+    },
+    "dev": {
+      "type": "service",
+      "command": "pnpm run dev"
+    }
+  }
+}

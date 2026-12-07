@@ -1,0 +1,2 @@
+# Disable automatic commit co-author attribution for this project.
+commit_attribution = ""
