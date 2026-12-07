@@ -2828,7 +2828,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "shell-bro"
+name = "shellbro"
 version = "0.1.0"
 dependencies = [
  "anyhow",

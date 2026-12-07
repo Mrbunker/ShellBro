@@ -1,5 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod avatars;
+mod site_settings;
+#[cfg(target_os = "macos")]
+mod native_scripts;
 mod bookmarks;
 mod browser;
 mod browser_actions;
@@ -21,8 +24,12 @@ fn main() {
         })
         .manage(BrowserVisibility(AtomicBool::new(true)))
         .invoke_handler(tauri::generate_handler![
+            site_settings::get_site_settings,
+            site_settings::save_site_setting,
+            site_settings::delete_site_setting,
             avatars::allow_avatar_files,
             user_agent::get_browser_ua,
+            user_agent::get_browser_ua_config,
             user_agent::set_browser_ua,
             browser::navigate,
             browser::show_start,
@@ -54,7 +61,7 @@ fn main() {
         .on_menu_event(|app, event| menu::dispatch(app, event.id().as_ref()))
         .on_window_event(window::on_event)
         .build(tauri::generate_context!())
-        .expect("无法启动 shell-bro")
+        .expect("无法启动 ShellBro")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             match event {

@@ -292,7 +292,6 @@ body.resizing * {
   flex: 1;
   min-width: 0;
 }
-.plugin-preview-hint,
 .plugin-status {
   margin-top: 8px;
   color: #888;
@@ -446,4 +445,130 @@ body.resizing * {
   gap: 16px;
   margin: 12px 0;
   font-size: 13px;
+}
+.site-rule-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #e6e6e8;
+  border-radius: 10px;
+}
+.site-rule-editor > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.site-rule-editor > .settings-toggle {
+  flex-direction: row;
+  margin: 0;
+}
+.site-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.site-editor-heading .settings-toggle {
+  margin: 0;
+  gap: 8px;
+  font-size: inherit;
+}
+.site-rule-editor .site-ua {
+  height: 72px;
+  resize: vertical;
+  font-family: var(--ui-font-mono);
+}
+.site-rule-editor .site-css {
+  height: 190px;
+  resize: vertical;
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.site-rule-editor p {
+  margin: 0;
+}
+.site-editor-actions {
+  display: flex;
+  gap: 8px;
+}
+.site-rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #eee;
+}
+.site-rule-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+.site-rule-row strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.site-rule-row small {
+  font-size: 11px;
+  color: #888;
+}
+.site-rule-row > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.site-rule-row button[data-slot="button"] {
+  height: 28px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.ua-mode-field,
+.ua-custom-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.ua-custom-field {
+  margin-top: 12px;
+}
+.ua-controls [data-slot="field-label"] {
+  font-size: 12px;
+  font-weight: 400;
+}
+.custom-ua-input {
+  width: 100%;
+  height: 76px;
+  resize: vertical;
+  font-family: var(--ui-font-mono);
+}
+.ua-save {
+  margin-top: 10px;
+}
+.site-heading-actions,
+.bookmark-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.site-heading-actions [data-slot="input"],
+.bookmark-heading-actions [data-slot="input"] {
+  width: 160px;
+  min-width: 0;
+  height: 32px;
+  flex: 0 1 160px;
+}
+.site-heading-actions > button,
+.bookmark-heading-actions > button {
+  flex-shrink: 0;
 }

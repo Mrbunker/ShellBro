@@ -9,23 +9,32 @@ import {
   DialogTitle,
   DialogClose,
 } from "@ui-sdk/react/dialog";
+import UAControls from "./ua-controls.jsx";
 import { RadioChoices } from "../ui.jsx";
 import { messageKey } from "../chat-messages.js";
 import { createThemeContext } from "../plugins/sdk.js";
+import SiteSettings from "./site-settings.jsx";
 import AvatarSettings from "./avatar-settings.jsx";
 import MessageEditor from "./message-editor.jsx";
 import PluginManager from "./plugin-manager.jsx";
 import BookmarkManager from "./bookmark-manager.jsx";
 import PluginFields from "./plugin-fields.jsx";
 
-function UserAgentSettings({ value, onChange }) {
+function UserAgentSettings({ value, customValue, onChange }) {
+  const [selected, setSelected] = useState(value);
+  const [custom, setCustom] = useState(customValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function change(mode) {
-    setBusy(true);
+  async function change(
+    mode,
+    agent = mode === "custom" ? custom : customValue,
+  ) {
+    setSelected(mode);
     setError("");
+    if (mode === "custom" && !agent.trim()) return;
+    setBusy(true);
     try {
-      await onChange(mode);
+      await onChange(mode, agent);
     } catch (error) {
       setError(String(error.message || error));
     } finally {
@@ -35,30 +44,34 @@ function UserAgentSettings({ value, onChange }) {
   return (
     <section>
       <h2>User-Agent</h2>
-      <p>切换桌面或移动设备标识，切换后刷新当前网页。</p>
-      <RadioChoices
+      <p>
+        用于跟随通用 UA 的网站。{!isTauri() && "UA 切换仅在桌面应用中生效。"}
+      </p>
+      <UAControls
         id="settings-ua"
-        label="User-Agent"
-        options={[
-          { value: "desktop", label: "桌面端" },
-          { value: "mobile", label: "移动端" },
-        ]}
-        value={value}
-        onChange={change}
+        mode={selected}
+        custom={custom}
+        onModeChange={change}
+        onCustomChange={setCustom}
         disabled={busy}
       />
-      {!isTauri() && (
-        <p className="plugin-preview-hint">UA 切换在桌面应用中生效。</p>
+      {selected === "custom" && (
+        <Button
+          className="ua-save"
+          disabled={busy || !custom.trim()}
+          onClick={() => change("custom", custom)}
+        >
+          保存 UA
+        </Button>
       )}
       {error && (
-        <div role="alert" className="settings-error">
+        <p role="alert" className="settings-error">
           {error}
-        </div>
+        </p>
       )}
     </section>
   );
 }
-
 function OpeningSettings({ value, onChange }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -76,7 +89,11 @@ function OpeningSettings({ value, onChange }) {
   return (
     <section>
       <h2>网址打开方式</h2>
-      <p>地址栏和网页链接按此方式打开。</p>
+      <p>
+        地址栏和网页链接按此方式打开。
+        {!isTauri() && "默认浏览器选项仅在桌面应用中生效。"}
+        {value === "external" && "默认浏览器使用自己的 UA 设置。"}
+      </p>
       <RadioChoices
         id="settings-url-opening"
         label="网址打开方式"
@@ -88,12 +105,6 @@ function OpeningSettings({ value, onChange }) {
         onChange={change}
         disabled={busy}
       />
-      {!isTauri() && (
-        <p className="plugin-preview-hint">默认浏览器选项在桌面应用中生效。</p>
-      )}
-      {value === "external" && (
-        <p className="plugin-preview-hint">默认浏览器使用自己的 UA 设置。</p>
-      )}
       {error && (
         <p role="alert" className="settings-error">
           {error}
@@ -107,6 +118,7 @@ export function createSettings({
   themes,
   getTheme,
   getUserAgent,
+  getCustomUserAgent,
   getOpenMode,
   onOpenMode,
   onUserAgent,
@@ -115,6 +127,9 @@ export function createSettings({
   onTheme,
   onPluginsChange,
   onPluginSettings,
+  siteSettings,
+  getCurrentUrl,
+  onSiteSettingsChange,
   bookmarks,
   onBookmarkNavigate,
   onBookmarksChanged,
@@ -136,12 +151,14 @@ export function createSettings({
     const selected =
       category === "general" ||
       category === "bookmarks" ||
+      category === "sites" ||
       themes.some((theme) => theme.id === category)
         ? category
         : "general";
     const categories = [
       { id: "general", name: "通用" },
       { id: "bookmarks", name: "收藏夹" },
+      { id: "sites", name: "网站设置" },
       ...themes.map((theme, index) => ({
         id: theme.id,
         name: `主题 ${index + 1} ${theme.name}`,
@@ -209,10 +226,18 @@ export function createSettings({
                 </section>
                 <UserAgentSettings
                   value={getUserAgent()}
+                  customValue={getCustomUserAgent()}
                   onChange={onUserAgent}
                 />
                 <OpeningSettings value={getOpenMode()} onChange={onOpenMode} />
                 <PluginManager onChange={onPluginsChange} />
+              </div>
+              <div id="settings-sites" hidden={selected !== "sites"}>
+                <SiteSettings
+                  service={siteSettings}
+                  getCurrentUrl={getCurrentUrl}
+                  onChange={onSiteSettingsChange}
+                />
               </div>
               <div id="settings-bookmarks" hidden={selected !== "bookmarks"}>
                 <BookmarkManager

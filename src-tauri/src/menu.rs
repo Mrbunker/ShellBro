@@ -32,16 +32,16 @@ fn item(app: &tauri::AppHandle, id: &str) -> tauri::Result<MenuItem<tauri::Wry>>
 pub fn create(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let application = Submenu::with_items(
         app,
-        "shell-bro",
+        "ShellBro",
         true,
         &[
-            &PredefinedMenuItem::about(app, Some("关于 shell-bro"), None)?,
+            &PredefinedMenuItem::about(app, Some("关于 ShellBro"), None)?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::hide(app, Some("隐藏 shell-bro"))?,
+            &PredefinedMenuItem::hide(app, Some("隐藏 ShellBro"))?,
             &PredefinedMenuItem::hide_others(app, Some("隐藏其他应用"))?,
             &PredefinedMenuItem::show_all(app, Some("显示所有应用"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, Some("退出 shell-bro"))?,
+            &PredefinedMenuItem::quit(app, Some("退出 ShellBro"))?,
         ],
     )?;
     let file = Submenu::with_items(

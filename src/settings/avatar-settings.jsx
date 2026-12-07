@@ -21,6 +21,7 @@ export default function AvatarSettings({ avatar, onAvatar }) {
   return (
     <section>
       <h2>自己的头像</h2>
+      <p>JPG、PNG、WebP 或 GIF，最大 10MB。</p>
       <div className="settings-avatar">
         <Avatar className="settings-avatar-image">
           <AvatarImage id="self-avatar-preview" src={avatar} alt="我的头像" />
@@ -51,7 +52,6 @@ export default function AvatarSettings({ avatar, onAvatar }) {
               恢复默认
             </Button>
           </div>
-          <p>JPG、PNG、WebP 或 GIF，最大 10MB</p>
         </div>
       </div>
       <div id="avatar-error" role="alert">

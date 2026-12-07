@@ -31,6 +31,8 @@ pub struct Session {
     pub current: Option<ClosedPage>,
     pub closed: Vec<ClosedPage>,
     pub history: Vec<Visit>,
+    pub site_settings: Vec<crate::site_settings::Rule>,
+    pub site_settings_initialized_examples: Vec<String>,
     pub bookmarks: Vec<crate::bookmarks::Bookmark>,
     pub open_mode: OpenMode,
     pub zoom: f64,
@@ -54,6 +56,11 @@ impl BrowserState {
         if !(0.25..=5.0).contains(&session.zoom) {
             session.zoom = 1.0;
         }
+        if session.initialize_site_settings_examples() {
+            if let Err(error) = session.save(app) {
+                eprintln!("保存默认网站示例失败：{error}");
+            }
+        }
         Self(Mutex::new(RuntimeState {
             generation: 0,
             session,
@@ -62,6 +69,42 @@ impl BrowserState {
     }
 }
 impl Session {
+    fn initialize_site_settings_examples(&mut self) -> bool {
+        let defaults: Vec<crate::site_settings::Rule> =
+            serde_json::from_str(include_str!("../../src/site-settings-defaults.json"))
+                .expect("Bundled website examples must be valid");
+        let mut changed = false;
+        for example in defaults {
+            const LEGACY_XHS_CSS: &str = "/* 示例：隐藏小红书的发现入口 */\na#link-guide[href=\"/explore\"] {\n  display: none !important;\n}";
+            if example.domain == "xiaohongshu.com" {
+                if let Some(existing) = self
+                    .site_settings
+                    .iter_mut()
+                    .find(|rule| rule.domain == example.domain && rule.css == LEGACY_XHS_CSS)
+                {
+                    existing.css = example.css.clone();
+                    changed = true;
+                }
+            }
+            if self
+                .site_settings_initialized_examples
+                .contains(&example.domain)
+            {
+                continue;
+            }
+            self.site_settings_initialized_examples
+                .push(example.domain.clone());
+            changed = true;
+            if !self
+                .site_settings
+                .iter()
+                .any(|rule| rule.domain == example.domain)
+            {
+                self.site_settings.push(example);
+            }
+        }
+        changed
+    }
     pub fn save(&self, app: &tauri::AppHandle) -> Result<(), String> {
         let directory = app.path().app_data_dir().map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
@@ -127,6 +170,76 @@ pub fn next_zoom(current: f64, up: bool) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn website_examples_initialize_once_and_preserve_user_changes() {
+        let mut session: Session = serde_json::from_str(r#"{"site_settings":[]}"#).unwrap();
+        assert!(session.initialize_site_settings_examples());
+        let example = session.site_settings[0].clone();
+        assert_eq!(example.domain, "xiaohongshu.com");
+        assert!(example.enabled && example.include_subdomains);
+        assert_eq!(example.ua_mode(), crate::site_settings::UaMode::Inherit);
+        assert!(example.css.contains("a#link-guide[href=\"/explore\"]"));
+        assert!(example.css.contains("visibility: hidden !important"));
+        session.site_settings.clear();
+        let mut restored: Session =
+            serde_json::from_slice(&serde_json::to_vec(&session).unwrap()).unwrap();
+        assert!(!restored.initialize_site_settings_examples());
+        assert!(restored.site_settings.is_empty());
+
+        let mut existing = Session::default();
+        let mut changed = example;
+        changed.css = "body { color: red; }".into();
+        changed.enabled = false;
+        existing.site_settings.push(changed.clone());
+        assert!(existing.initialize_site_settings_examples());
+        assert_eq!(
+            existing
+                .site_settings
+                .iter()
+                .find(|rule| rule.domain == changed.domain),
+            Some(&changed)
+        );
+    }
+    #[test]
+    fn legacy_initialization_marker_does_not_skip_missing_examples() {
+        let mut session: Session = serde_json::from_str(
+            r#"{"site_settings_examples_initialized":true,"site_settings":[{"domain":"x.com","css":"existing","enabled":false}]}"#,
+        ).unwrap();
+        assert!(session.initialize_site_settings_examples());
+        assert!(session
+            .site_settings
+            .iter()
+            .any(|rule| rule.domain == "xiaohongshu.com"));
+        let x = session
+            .site_settings
+            .iter()
+            .find(|rule| rule.domain == "x.com")
+            .unwrap();
+        assert_eq!(x.css, "existing");
+        assert!(!x.enabled);
+        assert!(!session.initialize_site_settings_examples());
+    }
+    #[test]
+    fn legacy_xiaohongshu_example_updates_css_and_keeps_rule_preferences() {
+        let mut session = Session::default();
+        session.initialize_site_settings_examples();
+        let rule = session
+            .site_settings
+            .iter_mut()
+            .find(|rule| rule.domain == "xiaohongshu.com")
+            .unwrap();
+        rule.css = "/* 示例：隐藏小红书的发现入口 */\na#link-guide[href=\"/explore\"] {\n  display: none !important;\n}".into();
+        rule.enabled = false;
+        assert!(session.initialize_site_settings_examples());
+        let rule = session
+            .site_settings
+            .iter()
+            .find(|rule| rule.domain == "xiaohongshu.com")
+            .unwrap();
+        assert!(rule.css.contains("visibility: hidden !important"));
+        assert!(!rule.enabled);
+        assert!(!session.initialize_site_settings_examples());
+    }
     #[test]
     fn zoom_and_closed_pages_follow_browser_bounds_and_lifo() {
         assert_eq!(next_zoom(1.0, true), 1.1);

@@ -16,7 +16,14 @@ import { validateShell } from "./plugins/manifest.js";
 import { createBrowserError } from "./host/browser-error.js";
 import { createBrowserView } from "./host/browser-view.js";
 import { startBackgroundRefresh } from "./host/background-refresh.js";
-import { loadUserAgent, saveUserAgent, mobileUserAgent } from "./user-agent.js";
+import {
+  loadUserAgent,
+  saveUserAgent,
+  mobileUserAgent,
+  loadCustomUserAgent,
+  saveCustomUserAgent,
+  validateCustomUserAgent,
+} from "./user-agent.js";
 import { createBrowserTools } from "./browser-tools.jsx";
 import { browserShortcut } from "./shortcuts.js";
 import { loadOpenMode, saveOpenMode } from "./url-opening.js";
@@ -28,12 +35,22 @@ import {
   displayAddress,
 } from "./address-display.js";
 import { authorizeAvatarSources } from "./avatar-source.js";
+import {
+  createSiteSettingsService,
+  readSiteRules,
+  siteStyleScript,
+} from "./site-settings.js";
 import "./style.css";
 
 const native = isTauri();
 const app = document.querySelector("#app");
-let userAgentMode = native ? await invoke("get_browser_ua") : loadUserAgent();
+const uaConfiguration = native
+  ? await invoke("get_browser_ua_config")
+  : { mode: loadUserAgent(), customAgent: loadCustomUserAgent() };
+let userAgentMode = uaConfiguration.mode;
+let customUserAgent = uaConfiguration.customAgent || "";
 saveUserAgent(userAgentMode);
+saveCustomUserAgent(customUserAgent);
 let openMode = native ? await invoke("get_open_mode") : loadOpenMode();
 saveOpenMode(openMode);
 let hasView = true;
@@ -273,14 +290,21 @@ async function navigateAddress(address) {
   scheduleBounds();
 }
 
-async function updateUserAgent(mode) {
-  if (mode === userAgentMode) return;
+async function updateUserAgent(mode, customValue = customUserAgent) {
+  const selected = validateCustomUserAgent(customValue, mode === "custom");
+  if (mode === userAgentMode && selected === customUserAgent) return;
   if (native)
-    await invoke("set_browser_ua", { mode, mobileAgent: mobileUserAgent() });
+    await invoke("set_browser_ua", {
+      mode,
+      mobileAgent: mobileUserAgent(),
+      customAgent: selected,
+    });
   else if (preview) {
     preview.src = preview.src;
   }
   saveUserAgent(mode);
+  saveCustomUserAgent(selected);
+  customUserAgent = selected;
   userAgentMode = mode;
   settings.sync();
 }
@@ -325,10 +349,23 @@ async function switchTheme(id) {
   settings.sync();
 }
 
+const siteSettings = createSiteSettingsService();
+function applyPreviewSiteSettings() {
+  if (native || !preview) return;
+  try {
+    preview.contentWindow.eval(
+      siteStyleScript(readSiteRules(), location.origin),
+    );
+  } catch {}
+}
 const settings = createSettings({
+  siteSettings,
+  getCurrentUrl: () => currentUrl,
+  onSiteSettingsChange: () => applyPreviewSiteSettings(),
   themes,
   getTheme: () => activeTheme,
   getUserAgent: () => userAgentMode,
+  getCustomUserAgent: () => customUserAgent,
   getOpenMode: () => openMode,
   onOpenMode: updateOpenMode,
   onUserAgent: updateUserAgent,
@@ -413,6 +450,7 @@ function render() {
       preview.title = "网页内容";
       preview.src = `./start.html?theme=${activeTheme.id}`;
       preview.addEventListener("load", () => {
+        applyPreviewSiteSettings();
         try {
           preview.contentDocument.addEventListener("keydown", onPreviewKey, {
             capture: true,

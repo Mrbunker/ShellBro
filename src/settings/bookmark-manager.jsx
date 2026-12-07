@@ -55,16 +55,23 @@ export default function BookmarkManager({
     <section>
       <div className="settings-section-heading">
         <h2>收藏夹管理</h2>
-        <Button
-          onClick={() => {
-            setDraft({ title: "", url: "" });
-            setError("");
-          }}
-        >
-          添加收藏
-        </Button>
+        <div className="bookmark-heading-actions">
+          <Input
+            aria-label="筛选收藏夹"
+            placeholder="筛选收藏夹"
+            value={query}
+            onValueChange={setQuery}
+          />
+          <Button
+            onClick={() => {
+              setDraft({ title: "", url: "" });
+              setError("");
+            }}
+          >
+            添加收藏
+          </Button>
+        </div>
       </div>
-      <Input aria-label="筛选收藏夹" value={query} onValueChange={setQuery} />
       {draft && (
         <form
           className="bookmark-editor"

@@ -33,7 +33,10 @@ export default function PluginManager({ onChange }) {
   return (
     <section className="plugin-management">
       <h2>安装主题插件</h2>
-      <p>输入 Git 仓库 URL，安装后即可使用。</p>
+      <p>
+        输入 Git 仓库 URL，安装后即可使用。
+        {!isTauri() && "仓库安装仅在桌面应用中使用。"}
+      </p>
       <form
         className="plugin-install-form"
         onSubmit={(event) => {
@@ -61,9 +64,6 @@ export default function PluginManager({ onChange }) {
           {busy ? "处理中…" : "安装"}
         </Button>
       </form>
-      {!isTauri() && (
-        <p className="plugin-preview-hint">仓库安装在桌面应用中使用。</p>
-      )}
       <div role="status" className="plugin-status">
         {status}
       </div>

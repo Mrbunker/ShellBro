@@ -130,6 +130,7 @@ pub fn create_view_with_ua(
                 let _ = crate::url_policy::apply(&loaded, mode);
                 #[cfg(target_os = "macos")]
                 {
+                    let _ = crate::site_settings::apply_loaded(&loaded, &url);
                     let app = loaded.clone();
                     let fallback = url.host_str().unwrap_or(url.as_str()).to_owned();
                     let _ = webview.with_webview(move |platform| {
@@ -146,8 +147,14 @@ pub fn create_view_with_ua(
                 record_visit(&loaded, &url, url.host_str().unwrap_or(url.as_str()).into());
             }
         });
-    if let Some(agent) = crate::user_agent::agent(&ua) {
-        builder = builder.user_agent(agent);
+    builder = builder.initialization_script(crate::site_settings::script(app));
+    let selected_agent = if let Some(page) = page.as_ref().filter(|page| !page.home) {
+        crate::site_settings::agent_for_url(app, ua, &tauri::Url::parse(&page.url)?)
+    } else {
+        crate::user_agent::agent(ua).map(str::to_owned)
+    };
+    if let Some(agent) = selected_agent {
+        builder = builder.user_agent(&agent);
     }
     let bounds = app.state::<BrowserState>().0.lock().unwrap().bounds;
     {
@@ -252,6 +259,7 @@ pub async fn navigate_inside(app: &tauri::AppHandle, url: tauri::Url) -> Result<
         },
     )
     .await?;
+    crate::site_settings::apply_before_navigation(app, &url).await?;
     app.get_webview("browser")
         .ok_or("网页视图尚未就绪")?
         .navigate(url)

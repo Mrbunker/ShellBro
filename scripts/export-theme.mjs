@@ -60,6 +60,6 @@ await writeFile(
 );
 await writeFile(
   path.join(outDir, "README.md"),
-  `# ${manifest.name}\n\n将这个目录作为独立 Git 仓库，提交全部文件后，在 shell-bro 设置中输入仓库 URL 安装。\n`,
+  `# ${manifest.name}\n\n将这个目录作为独立 Git 仓库，提交全部文件后，在 ShellBro 设置中输入仓库 URL 安装。\n`,
 );
 console.log(`已导出独立插件仓库文件：${outDir}`);

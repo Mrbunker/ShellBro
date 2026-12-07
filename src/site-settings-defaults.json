@@ -1,0 +1,18 @@
+[
+  {
+    "domain": "xiaohongshu.com",
+    "css": "/* 示例：隐藏小红书的发现入口 */\na#link-guide[href=\"/explore\"] {\n  visibility: hidden !important;\n}",
+    "ua": "",
+    "uaMode": "inherit",
+    "enabled": true,
+    "includeSubdomains": true
+  },
+  {
+    "domain": "x.com",
+    "css": "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}",
+    "ua": "",
+    "uaMode": "inherit",
+    "enabled": true,
+    "includeSubdomains": true
+  }
+]

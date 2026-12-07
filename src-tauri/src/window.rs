@@ -45,7 +45,7 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         .map(|directory| WindowSize::load(&directory.join("window-size.json")))
         .unwrap_or_default();
     let builder = tauri::window::WindowBuilder::new(app, "main")
-        .title("shell-bro")
+        .title("ShellBro")
         .inner_size(saved_size.width, saved_size.height)
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .visible(false);

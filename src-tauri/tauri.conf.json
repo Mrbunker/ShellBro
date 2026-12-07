@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "shell-bro",
+  "productName": "ShellBro",
   "version": "0.1.0",
   "identifier": "com.shellbrowser.desktop",
   "build": {
@@ -22,6 +22,6 @@
   "bundle": {
     "active": true,
     "targets": ["app"],
-    "icon": ["icons/icon.png"]
+    "icon": ["icons/icon.png", "icons/icon.icns"]
   }
 }
