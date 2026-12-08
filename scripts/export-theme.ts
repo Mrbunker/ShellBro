@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const id = process.argv[2];
-if (!["minimal", "wechat"].includes(id))
+if (!["minimal", "wechat", "feishu"].includes(id))
   throw new Error(
-    "用法：npm run plugin:export -- minimal|wechat [输出目录]",
+    "用法：npm run plugin:export -- minimal|wechat|feishu [输出目录]",
   );
 const outDir = path.resolve(
   process.argv[3] || path.join(root, "artifacts", "plugin-repos", id),
@@ -57,7 +57,10 @@ const manifest: PluginManifest = {
     .filter((file) => file.type === "asset" && file.fileName.endsWith(".css"))
     .map((file) => file.fileName),
   features: id !== "minimal" ? ["avatar", "messages"] : [],
-  settings: [],
+  settings:
+    id === "feishu"
+      ? (await import("../src/plugins/feishu/settings.ts")).feishuSettings
+      : [],
 };
 if (id !== "minimal") {
   await cp(path.join(root, "public/ui-icons"), path.join(outDir, "ui-icons"), {

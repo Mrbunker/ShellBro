@@ -1,0 +1,892 @@
+.feishu-shell,
+.fs-messages {
+  --fs-font-size: 13px;
+  --fs-avatar-size: 32px;
+  --fs-icon-size: 16px;
+  --fs-contact-height: 54px;
+  font-size: var(--fs-font-size);
+  color: var(--fs-text);
+}
+.feishu-shell {
+  --fs-sidebar-width: 160px;
+  --fs-circle-size: 32px;
+  --fs-search-icon-size: 16px;
+  --fs-create-icon-size: 18px;
+  --fs-groups-width: 144px;
+  --fs-contacts-width: 288px;
+  display: grid;
+  grid-template-columns:
+    var(--fs-sidebar-width) 0 var(--fs-groups-width) 0 var(--fs-contacts-width)
+    5px minmax(0, 1fr);
+  height: 100%;
+  padding: 5px 5px 5px 0;
+  background: var(--fs-background);
+}
+.feishu-shell .icon,
+.fs-messages .icon {
+  width: var(--fs-icon-size);
+  height: var(--fs-icon-size);
+  flex-shrink: 0;
+}
+.feishu-shell .fs-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fs-muted);
+  cursor: pointer;
+}
+.feishu-shell .fs-icon-button:not(:disabled):hover {
+  background: var(--fs-hover);
+  color: var(--fs-muted);
+}
+.feishu-shell button:focus-visible {
+  outline: 2px solid var(--fs-accent);
+  outline-offset: -2px;
+}
+.fs-sidebar,
+.fs-groups,
+.fs-contacts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.fs-sidebar {
+  position: relative;
+  background: var(--fs-sidebar);
+}
+.fs-sidebar .window-drag {
+  height: 28px;
+}
+.fs-profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px 17px;
+}
+.fs-profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fs-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fs-avatar-size);
+  height: var(--fs-avatar-size);
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.fs-user-avatar {
+  background: light-dark(#dee0e3, #434343);
+}
+.fs-avatar-icon {
+  color: white;
+  background: linear-gradient(145deg, #4e86ff, #3370ff);
+}
+.fs-avatar-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+.fs-avatar-icon[data-avatar-kind="robot-avatar"] .icon,
+.fs-avatar-icon[data-avatar-kind="minutes-avatar"] .icon {
+  width: 24px;
+  height: 24px;
+}
+.fs-avatar-icon[data-avatar-kind="shield-avatar"] {
+  background: light-dark(#fff, #dedede);
+}
+.fs-avatar-icon[data-avatar-kind="shield-avatar"] .icon {
+  width: 30px;
+  height: 30px;
+}
+.fs-avatar-icon[data-avatar-kind="group-avatar"] {
+  background: transparent;
+  border: 1px solid var(--fs-accent);
+  color: var(--fs-accent);
+}
+.fs-avatar-icon[data-avatar-kind="group-avatar"] .icon {
+  width: 16px;
+  height: 16px;
+}
+.fs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0 8px 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--fs-border);
+  border-radius: 8px;
+  color: var(--fs-circleIcon);
+  background: color-mix(in srgb, var(--fs-sidebar) 90%, var(--fs-circleIcon));
+  font-size: 13px;
+  white-space: nowrap;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.fs-search:hover {
+  color: var(--fs-circleIcon);
+  background: var(--fs-hover);
+}
+.fs-search .icon {
+  width: var(--fs-search-icon-size);
+  height: var(--fs-search-icon-size);
+}
+.fs-search > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-creation {
+  position: absolute;
+  top: 37px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  flex-shrink: 0;
+}
+.fs-creation [data-ui="settings-button"] {
+  display: flex;
+}
+.feishu-shell .fs-create-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fs-circleIcon);
+  font: inherit;
+  cursor: pointer;
+}
+.fs-create-action > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fs-create-action:hover {
+  background: var(--fs-hover);
+  color: var(--fs-circleIcon);
+}
+.fs-create-action .icon {
+  width: var(--fs-create-icon-size);
+  height: var(--fs-create-icon-size);
+}
+.fs-create-expanded {
+  display: flex;
+}
+.fs-create-compact {
+  display: none;
+}
+.fs-apps {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 4px;
+  scrollbar-width: none;
+}
+.fs-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 2px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: light-dark(#6b7078, #9b9b9b);
+  white-space: nowrap;
+}
+.fs-nav-item .icon {
+  color: light-dark(#909295, #929292);
+}
+.fs-nav-item.active {
+  color: var(--fs-text);
+  background: light-dark(#ffffff, #2d2d2d);
+  font-weight: 600;
+}
+.fs-message-logo,
+.fs-panel-toggle-icon {
+  display: flex;
+}
+.fs-message-logo .icon {
+  color: var(--fs-accent);
+}
+.fs-groups {
+  position: relative;
+  border-radius: 8px 0 0 8px;
+  background: var(--fs-groups);
+}
+.fs-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+.fs-panel-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fs-groups .fs-panel-header {
+  height: 48px;
+}
+.fs-groups nav {
+  overflow-y: auto;
+  padding: 1px 6px 3px;
+  scrollbar-width: none;
+}
+.fs-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: light-dark(#646a73, #a0a4ac);
+  white-space: nowrap;
+}
+.fs-group.active {
+  color: var(--fs-accent);
+  background: var(--fs-selected);
+  font-weight: 600;
+}
+.fs-contacts {
+  border-radius: 0 8px 8px 0;
+  background: var(--fs-panel);
+}
+.fs-contacts .fs-panel-header {
+  height: 44px;
+  padding-left: 14px;
+}
+.fs-pinned-list {
+  display: flex;
+  gap: 8px;
+  padding: 5px 8px 10px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.fs-pinned-list:empty {
+  display: none;
+}
+.fs-pinned-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 52px;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 6px;
+  color: var(--fs-muted);
+  font-size: 12px;
+  line-height: 14px;
+}
+.fs-pinned-person.selected {
+  background: var(--fs-selected);
+}
+.fs-pinned-person .fs-avatar {
+  width: 36px;
+  height: 36px;
+}
+.fs-pinned-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+.fs-pinned-copy > span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-bot-badge {
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: light-dark(#bd8412, #e2b65d);
+  background: light-dark(#fff1ce, #4c3b18);
+  white-space: nowrap;
+}
+.fs-contact-list {
+  overflow-y: auto;
+  padding: 0 7px 7px;
+  scrollbar-width: thin;
+}
+.fs-contact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--fs-contact-height);
+  min-height: var(--fs-contact-height);
+  padding: 8px;
+  border-radius: 6px;
+}
+.fs-contact.selected {
+  background: var(--fs-selected);
+}
+.fs-contact:not(.selected):hover,
+.fs-pinned-person:not(.selected):hover {
+  background: var(--fs-contactHover);
+}
+.fs-contact-avatar {
+  position: relative;
+  display: flex;
+}
+.fs-contact-copy {
+  flex: 1;
+  min-width: 0;
+}
+.fs-contact-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  line-height: 18px;
+}
+.fs-contact-heading > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.fs-contact-heading time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--fs-muted);
+  white-space: nowrap;
+}
+.fs-contact-heading small {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 14px;
+  white-space: nowrap;
+  color: light-dark(#b48216, #d1aa52);
+  background: light-dark(#fff4dc, #3b301b);
+}
+.fs-preview {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.fs-preview > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-splitter {
+  position: relative;
+  width: 6px;
+  justify-self: center;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+.fs-splitter:focus-visible {
+  outline: none;
+}
+.fs-splitter::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.feishu-shell:not([data-resizing-panel]) .fs-splitter:hover::after,
+.feishu-shell:not([data-resizing-panel]) .fs-splitter:focus-visible::after,
+.feishu-shell[data-resizing-panel="sidebar"]
+  .fs-splitter[data-resize="sidebar"]::after,
+.feishu-shell[data-resizing-panel="groups"]
+  .fs-splitter[data-resize="groups"]::after,
+.feishu-shell[data-resizing-panel="contacts"]
+  .fs-splitter[data-resize="contacts"]::after {
+  background: #3370ff;
+}
+body.resizing {
+  cursor: col-resize;
+}
+body.resizing iframe {
+  pointer-events: none;
+}
+.fs-chat {
+  display: grid;
+  grid-template-rows: 60px minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--fs-panel);
+  container-type: inline-size;
+}
+.fs-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--fs-border);
+}
+.fs-chat-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.fs-chat-person h1 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fs-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--fs-muted);
+}
+.fs-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--message-gap, 16px);
+  min-height: 100vh;
+  padding: 14px 18px;
+  background: var(--fs-panel);
+}
+.fs-time {
+  margin: 0 0 14px;
+  text-align: center;
+  color: var(--fs-muted);
+  font-size: 12px;
+}
+.fs-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.fs-messages[data-message-alignment="right"] .fs-message.outgoing {
+  flex-direction: row-reverse;
+}
+.fs-bubble {
+  max-width: calc(100% - 60px);
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--fs-incoming);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fs-message.outgoing .fs-bubble {
+  background: var(--fs-outgoing);
+}
+.fs-message-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: calc(100% - 60px);
+}
+.fs-sender-name {
+  margin: 0 0 5px;
+  color: var(--fs-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.fs-message-content .fs-bubble {
+  max-width: 100%;
+}
+.fs-messages[data-message-alignment="right"] .outgoing .fs-message-content {
+  align-items: flex-end;
+}
+.fs-composer-wrap {
+  min-width: 0;
+  margin: 12px 18px 8px;
+}
+.fs-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid light-dark(#b9bec7, #575b62);
+  border-radius: 8px;
+  background: var(--fs-panel);
+}
+.fs-composer #address-form {
+  flex: 1;
+  min-width: 0;
+}
+.fs-composer #address {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 22px;
+  max-height: 120px;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0 2px;
+  margin: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fs-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+.fs-composer #address::placeholder {
+  color: var(--fs-muted);
+}
+.fs-compose-tools {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  color: light-dark(#646a73, #a0a4ac);
+}
+.fs-compose-tool,
+.feishu-shell .fs-compose-tools .fs-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  color: inherit;
+}
+.fs-compose-tools .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.fs-compose-tools .fs-icon-button > span {
+  display: flex;
+}
+.feishu-shell .fs-compose-tools .fs-icon-button:not(:disabled):hover {
+  background: light-dark(#e4e5e7, #393c42);
+}
+/* Keep the artwork color stable through native press/focus and popover states. */
+.feishu-shell
+  .fs-compose-tools
+  :is(.fs-icon-button, .fs-send-icon, .fs-send-secondary):is(
+    :hover,
+    :active,
+    :focus,
+    [aria-expanded="true"]
+  ) {
+  color: inherit;
+}
+.fs-screenshot-tool {
+  width: 36px;
+  min-width: 36px;
+  gap: 3px;
+}
+.fs-tool-chevron {
+  display: flex;
+}
+.fs-compose-tools .fs-tool-chevron .icon {
+  width: 8px;
+  height: 8px;
+}
+.fs-send-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--fs-muted);
+}
+.fs-send-group:has([data-send-button]:not(:disabled)) {
+  background: color-mix(in srgb, var(--fs-accent) 17%, var(--fs-panel));
+  color: var(--fs-accent);
+}
+.fs-send-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 28px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px 0 0 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fs-send-icon:disabled,
+.fs-send-secondary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.fs-send-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+.fs-send-divider {
+  width: 1px;
+  height: 16px;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+.fs-send-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fs-send-secondary .icon {
+  width: 10px;
+  height: 10px;
+}
+.fs-send-icon:not(:disabled):hover,
+.fs-send-secondary:not(:disabled):hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.fs-composer-hint {
+  margin-top: 4px;
+  text-align: right;
+  color: var(--fs-muted);
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-profile {
+  justify-content: center;
+  padding: 9px 0 17px;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-search {
+  justify-content: center;
+  width: var(--fs-circle-size);
+  height: var(--fs-circle-size);
+  margin: 0 auto 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fs-circleButton);
+  min-height: var(--fs-circle-size);
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-search span {
+  display: none;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-creation {
+  position: static;
+  margin: 0 0 16px;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-create-action {
+  flex: none;
+  width: var(--fs-circle-size);
+  height: var(--fs-circle-size);
+  margin: 0;
+  border-radius: 50%;
+  background: var(--fs-circleButton);
+  min-height: var(--fs-circle-size);
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-create-expanded {
+  display: none;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-create-compact {
+  display: flex;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-create-action .icon {
+  width: 16px;
+  height: 16px;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-nav-item {
+  flex-direction: column;
+  justify-content: center;
+  height: 52px;
+  gap: 5px;
+  padding: 6px 0;
+  font-size: 11px;
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-nav-item.active {
+  height: 48px;
+  margin-bottom: 8px;
+}
+.feishu-shell[data-groups-compact="true"] .fs-groups .fs-panel-header {
+  justify-content: center;
+  padding: 0;
+}
+.feishu-shell[data-groups-compact="true"] .fs-groups .fs-panel-header h2,
+.feishu-shell[data-groups-compact="true"] .fs-group span {
+  display: none;
+}
+.feishu-shell[data-groups-compact="true"] .fs-group {
+  justify-content: center;
+  height: 36px;
+  margin-bottom: 2px;
+  padding: 7px 0;
+}
+@container (max-width: 420px) {
+  .fs-header-tools {
+    gap: 10px;
+  }
+  .fs-composer {
+    flex-wrap: wrap;
+  }
+  .fs-composer #address-form {
+    flex-basis: 100%;
+  }
+  .fs-compose-tools {
+    margin-left: auto;
+  }
+}
+@container (max-width: 340px) {
+  .fs-header-tools > .icon,
+  .fs-header-search,
+  .fs-compose-tools > .fs-compose-tool:not([data-ui]) {
+    display: none;
+  }
+  .fs-compose-tools {
+    gap: 2px;
+  }
+  .fs-composer-wrap {
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+}
+.feishu-shell .fs-profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.fs-search {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* A sidebar item is one target; its SVG and label cannot split the hit area. */
+.fs-nav-item,
+.fs-group {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: var(--fs-font-size);
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.fs-nav-item > *,
+.fs-group > *,
+.fs-icon-button > *,
+.fs-profile-avatar > *,
+.fs-search > *,
+.fs-create-action > * {
+  pointer-events: none;
+}
+.fs-nav-item:not(:disabled):hover,
+.fs-group:not(:disabled):hover {
+  background: var(--fs-hover);
+}
+.fs-nav-item:not(:disabled):active,
+.fs-group:not(:disabled):active {
+  background: var(--fs-pressed);
+}
+.fs-nav-item.active {
+  background: light-dark(#ffffff, #2d2d2d);
+}
+.fs-group.active {
+  background: var(--fs-selected);
+}
+.fs-profile-avatar:hover {
+  box-shadow: 0 0 0 4px var(--fs-hover);
+}
+.fs-profile-avatar:active,
+.fs-search:active,
+.fs-create-action:active {
+  opacity: 0.8;
+}
+.feishu-shell .fs-groups .fs-toggle {
+  color: light-dark(#646a73, #a0a4ac);
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 8px;
+}
+
+.fs-group:not(:disabled):hover {
+  background: var(--fs-groupHover);
+}
+.fs-groups .fs-icon-button:not(:disabled):hover {
+  background: var(--fs-groupHover);
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-create-action:hover {
+  background: var(--fs-hover);
+  color: var(--fs-circleIcon);
+}
+.fs-group:not(:disabled):active {
+  background: var(--fs-pressed);
+}
+.feishu-shell[data-sidebar-compact="true"] .fs-search:hover {
+  background: var(--fs-hover);
+  color: var(--fs-circleIcon);
+}
+
+/* Unimplemented controls retain the theme artwork without suggesting an action. */
+.feishu-shell .fs-icon-button:disabled,
+.feishu-shell .fs-nav-item:disabled,
+.feishu-shell .fs-group:disabled {
+  cursor: default;
+  opacity: 1;
+}
