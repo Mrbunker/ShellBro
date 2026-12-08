@@ -138,6 +138,20 @@ export function mountControls(
 ) {
   const roots: Root[] = [];
   const events = new AbortController();
+  container.addEventListener(
+    "contextmenu",
+    (event) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest("aside, .fs-splitter, #contact-splitter") &&
+        !target.closest("[data-browser-slot]")
+      ) {
+        event.preventDefault();
+      }
+    },
+    { signal: events.signal },
+  );
   container.querySelectorAll("[data-open-settings]").forEach((button) => {
     button.addEventListener("click", onSettings, { signal: events.signal });
   });

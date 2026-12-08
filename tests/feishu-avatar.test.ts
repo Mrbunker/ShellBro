@@ -49,10 +49,10 @@ test("default personal avatars use stable gradients and compact typography", () 
 });
 
 test("missing avatars remain absent through validation and use initials instead of an unrelated photo", () => {
-  const contacts = validateContacts(
-    [{ name: "林七七" }, { name: "工藤新一", avatarLocale: "ja" }],
-    [{ avatar: "colleague.jpg" }],
-  );
+  const contacts = validateContacts([
+    { name: "林七七" },
+    { name: "工藤新一", avatarLocale: "ja" },
+  ]);
   assert.equal(contacts[0].avatar, undefined);
   assert.equal(contacts[1].avatarLocale, "ja");
   const html = renderFeishuAvatar(sdk, contacts[0]);
@@ -67,8 +67,10 @@ test("missing avatars remain absent through validation and use initials instead 
     /avatarLocale/,
   );
   assert.equal(
-    validateConversation({ contacts: [{ name: "A" }], messages: [] }).users[0]
-      .avatar,
+    validateConversation({
+      users: [{ id: "a", name: "A" }],
+      sessions: [{ id: "a", userId: "a", messages: [] }],
+    }).users[0].avatar,
     undefined,
   );
 });

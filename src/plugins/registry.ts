@@ -3,7 +3,7 @@ import { errorMessage } from "../errors.ts";
 import { invoke, isTauri, convertFileSrc } from "@tauri-apps/api/core";
 import { validateManifest, validateTheme, validateShell } from "./manifest.ts";
 import { createThemeContext } from "./sdk.ts";
-import { validateMessages } from "../chat-messages.ts";
+import { validateConversation } from "../chat-messages.ts";
 
 const modules = import.meta.glob<ThemeDefinition>("./*/plugin.ts", {
   eager: true,
@@ -47,7 +47,9 @@ export async function loadRepositoryTheme(
     asset,
   };
   if (theme.features.includes("messages"))
-    theme.defaultMessages = validateMessages(theme.defaultMessages || []);
+    theme.defaultConversation = validateConversation(
+      theme.defaultConversation ?? { users: [], sessions: [] },
+    );
   const context = { ...createThemeContext(theme), themes };
   validateShell(theme.renderShell(context));
   if (typeof theme.renderStart(context) !== "string")

@@ -4,10 +4,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getMessageDraft,
-  getMessages,
+  activeMessages,
+  validateConversation,
+  getConversation,
   parseMessages,
   saveMessageDraft,
-  saveMessages,
+  saveConversation,
 } from "../src/chat-messages.ts";
 
 test("custom messages validate JSON, sender, text and chronological timestamps", () => {
@@ -53,20 +55,33 @@ test("invalid drafts keep saved messages; empty conversations persist and reset 
     removeItem: (key) => store.delete(key),
   });
   try {
-    const defaults = getMessages(data.messages);
+    const defaults = validateConversation(data);
     const custom = parseMessages(
       '[{"direction":"incoming","text":"<img src=x onerror=alert(1)>"}]',
     );
-    saveMessages(custom);
+    const edited = validateConversation(defaults);
+    edited.sessions.find((session) => session.active)!.messages = custom;
+    saveConversation(edited);
     saveMessageDraft("[");
-    assert.deepEqual(getMessages(), custom);
+    assert.deepEqual(activeMessages(getConversation()), custom);
     assert.equal(getMessageDraft(), "[");
-    assert.throws(() => saveMessages([{ direction: "invalid", text: "bad" }]));
-    assert.deepEqual(getMessages(), custom);
-    saveMessages([]);
-    assert.deepEqual(getMessages(), []);
-    saveMessages(null);
-    assert.deepEqual(getMessages(data.messages), defaults);
+    assert.throws(() =>
+      saveConversation({
+        users: [],
+        sessions: [
+          {
+            name: "错误",
+            messages: [{ direction: "invalid", text: "bad" }],
+          },
+        ],
+      }),
+    );
+    assert.deepEqual(activeMessages(getConversation()), custom);
+    edited.sessions.find((session) => session.active)!.messages = [];
+    saveConversation(edited);
+    assert.deepEqual(activeMessages(getConversation()), []);
+    saveConversation(null);
+    assert.deepEqual(getConversation(undefined, defaults), defaults);
   } finally {
     globalThis.localStorage = previous;
   }

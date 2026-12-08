@@ -6,4 +6,4 @@
 
 图标及飞书品牌图形归原权利人所有。
 
-侧栏邮箱使用 `tab-mail_filled`，未读分组使用 `chat-unread_outlined`，免打扰分组使用 `alerts-off_outlined`，均保留同一套飞书图标字体的矢量路径。
+侧栏邮箱使用 `tab-mail_filled`，未读分组使用 `chat-unread_outlined`，免打扰分组使用 `alerts-off_outlined`。机器人、服务台和话题群分别使用 `RobotOutlined`、`HelpdeskOutlined`、`ChatTopicOutlined`，均保留同一套飞书图标资源的矢量路径。

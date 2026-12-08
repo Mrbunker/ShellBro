@@ -37,6 +37,12 @@ test("a custom avatar persists and resetting it returns to the default", () => {
   }
 });
 
+test("the shared default is a solid gray avatar without text", () => {
+  const svg = decodeURIComponent(DEFAULT_SELF_AVATAR.split(",", 2)[1]!);
+  assert.match(svg, /fill="#90a4ae"/);
+  assert.doesNotMatch(svg, /<text/);
+});
+
 test("unsupported or oversized files fail before decoding", async () => {
   await assert.rejects(
     avatarFromFile(new File(["x"], "test.svg", { type: "image/svg+xml" })),

@@ -58,7 +58,10 @@ export function validateManifest(input: unknown): PluginManifest & {
         field.options.some(
           (option) =>
             typeof option.value !== "string" ||
-            typeof option.label !== "string",
+            typeof option.label !== "string" ||
+            (option.swatch !== undefined &&
+              (typeof option.swatch?.light !== "string" ||
+                typeof option.swatch?.dark !== "string")),
         ))
     ) {
       throw new Error("插件 select 设置必须提供 options");

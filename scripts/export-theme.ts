@@ -3,6 +3,8 @@ import { build } from "vite";
 import { cp, mkdir, writeFile, access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateConversation } from "../src/chat-messages.ts";
+import { copyPluginAvatars } from "./plugin-avatars.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const id = process.argv[2];
@@ -63,16 +65,35 @@ const manifest: PluginManifest = {
       : [],
 };
 if (id !== "minimal") {
+  const data = (await import(`../src/plugins/${id}/data.ts`)).default;
+  const conversation = validateConversation(data);
+  await copyPluginAvatars(
+    conversation,
+    path.join(root, "public/theme-avatars", id),
+    outDir,
+  );
+  await writeFile(
+    path.join(outDir, "messages.json"),
+    JSON.stringify(conversation, null, 2) + "\n",
+  );
   await cp(path.join(root, "public/ui-icons"), path.join(outDir, "ui-icons"), {
     recursive: true,
   });
+}
+if (id === "feishu") {
+  const defaults = (await import("../src/plugins/feishu/default-settings.ts"))
+    .default;
+  await writeFile(
+    path.join(outDir, "settings.json"),
+    JSON.stringify(defaults, null, 2) + "\n",
+  );
 }
 await writeFile(
   path.join(outDir, "plugin.json"),
   JSON.stringify(manifest, null, 2) + "\n",
 );
-await writeFile(
+await cp(
+  path.join(root, "src/plugins", id, "README.md"),
   path.join(outDir, "README.md"),
-  `# ${manifest.name}\n\n将这个目录作为独立 Git 仓库，提交全部文件后，在 ShellBro 设置中输入仓库 URL 安装。\n`,
 );
 console.log(`已导出独立插件仓库文件：${outDir}`);

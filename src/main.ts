@@ -1,3 +1,4 @@
+import { siteRuleForUserAgent } from "./site-rules.ts";
 import { initializeConfiguration, flushConfiguration } from "./config-store.ts";
 import { configurationStorage } from "./config-store.ts";
 import type {
@@ -33,7 +34,7 @@ import { mountControls } from "./ui.tsx";
 import {
   saveConversation,
   messageKey,
-  validateContacts,
+  validateConversation,
   getConversation,
   selectConversation,
 } from "./chat-messages.ts";
@@ -101,28 +102,12 @@ if (native) {
       configurationStorage.setItem(settingsKey, "{}");
     if (
       theme.features.includes("messages") &&
-      (configurationStorage.getItem(messageKey(theme)) === null ||
-        Array.isArray(
-          JSON.parse(configurationStorage.getItem(messageKey(theme))!),
-        ) ||
-        Object.hasOwn(
-          JSON.parse(configurationStorage.getItem(messageKey(theme))!),
-          "contacts",
-        ) ||
-        JSON.parse(
-          configurationStorage.getItem(messageKey(theme))!,
-        )?.sessions?.some(
-          (contact: { messages?: unknown }) => !Array.isArray(contact.messages),
-        ))
+      configurationStorage.getItem(messageKey(theme)) === null
     )
       configurationStorage.setItem(
         messageKey(theme),
         JSON.stringify(
-          getConversation(
-            theme.defaultMessages || [],
-            theme.defaultContacts || [],
-            messageKey(theme),
-          ),
+          getConversation(messageKey(theme), theme.defaultConversation),
         ),
       );
   }
@@ -289,6 +274,19 @@ async function performAction(action: BrowserAction, extra: ActionOptions = {}) {
   }
 }
 async function handleShortcut(action: BrowserAction) {
+  if (action === "ua-desktop" || action === "ua-mobile") {
+    const mode = action === "ua-mobile" ? "mobile" : "desktop";
+    if (!currentUrl || showingStart || localHistory(currentUrl)) {
+      await updateUserAgent(mode);
+    } else {
+      const rules = await siteSettings.list();
+      const rule = siteRuleForUserAgent(rules, currentUrl, mode);
+      await siteSettings.save(rule, rule.domain);
+      applyPreviewSiteSettings();
+      settings.sync();
+    }
+    return;
+  }
   if (action === "bookmark-add") return bookmarkTools.addCurrent();
   if (action === "bookmarks") return openBookmarks();
   if (action === "bookmarks-manage") return settings.open("bookmarks");
@@ -419,18 +417,11 @@ async function updateAvatar(value: string | null) {
 }
 
 async function updateMessages(theme: Theme, value: Conversation | null) {
-  await authorizeAvatarSources(
-    value?.sessions ?? validateContacts(theme.defaultContacts || []),
-    value?.users ?? [],
+  const conversation = validateConversation(
+    value ?? theme.defaultConversation ?? { users: [], sessions: [] },
   );
-  saveConversation(
-    value ?? {
-      contacts: theme.defaultContacts || [],
-      messages: theme.defaultMessages || [],
-    },
-    messageKey(theme),
-    theme.defaultContacts,
-  );
+  await authorizeAvatarSources(conversation.sessions, conversation.users);
+  saveConversation(conversation, messageKey(theme));
   await flushConfiguration();
   if (theme.id !== activeTheme.id) return;
   activeTheme.onMessagesChanged?.({
@@ -487,15 +478,30 @@ const siteSettings = createSiteSettingsService();
 function applyPreviewSiteSettings() {
   if (native || !preview) return;
   try {
-    preview.contentWindow?.eval(
-      siteStyleScript(readSiteRules(), location.origin),
-    );
+    const page = preview.contentWindow;
+    if (page)
+      page.eval(
+        siteStyleScript(
+          readSiteRules(),
+          new URL(page.location.href),
+          location.origin,
+        ),
+      );
   } catch {}
+}
+function syncAddressHints() {
+  app
+    .querySelectorAll<HTMLElement>('[data-ui="address-hint"]')
+    .forEach((hint) => {
+      hint.hidden = loadHideCurrentUrl();
+    });
+  scheduleBounds();
 }
 const settings = createSettingsWindow({
   getHideCurrentUrl: loadHideCurrentUrl,
   onHideCurrentUrl: async (hidden) => {
     saveHideCurrentUrl(hidden);
+    syncAddressHints();
     controls?.setAddress(
       displayAddress(localHistory(currentUrl) ? "" : currentUrl, hidden),
     );
@@ -629,7 +635,7 @@ function render() {
     scheduleBounds,
     onSettingsChange: () => settings.sync(),
   });
-  scheduleBounds();
+  syncAddressHints();
 
   form.addEventListener(
     "submit",
@@ -656,9 +662,8 @@ function render() {
     }
     const theme = activeTheme;
     const conversation = getConversation(
-      theme.defaultMessages,
-      theme.defaultContacts,
       messageKey(theme),
+      theme.defaultConversation,
     );
     void (async () => {
       const selected = selectConversation(
@@ -820,6 +825,7 @@ window.addEventListener("storage", (event) => {
         const mode = loadOpenMode();
         if (mode !== openMode) await updateOpenMode(mode);
       } else if (key === "shell-browser.hide-current-url") {
+        syncAddressHints();
         controls?.setAddress(
           displayAddress(
             localHistory(currentUrl) ? "" : currentUrl,

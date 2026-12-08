@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { organizeUserConfiguration } from "../scripts/organize-user-config.ts";
 
-test("configuration cleanup moves legacy messages into the original chat and renames image references", async () => {
+test("configuration cleanup renames current conversation image references", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "shellbro-config-cleanup-"));
   await mkdir(path.join(root, "avatars"));
   await mkdir(path.join(root, "themes/wechat"), { recursive: true });
@@ -21,29 +21,27 @@ test("configuration cleanup moves legacy messages into the original chat and ren
     await writeFile(
       file,
       JSON.stringify({
-        contacts: [
+        users: [{ id: "member-b", name: "成员 B", avatar: "colleague.jpg" }],
+        sessions: [
           {
             id: "a",
             name: "A",
             active: true,
             avatar: path.join(root, "avatars/group-one.jpg"),
+            messages: [
+              { direction: "outgoing", text: "A 的消息", minutesAgo: 1 },
+            ],
           },
           {
             id: "b",
             name: "B",
             avatar: "colleague.jpg",
             isGroup: true,
-            members: [
-              { id: "member-b", name: "成员 B", avatar: "colleague.jpg" },
-            ],
             messages: [
               { direction: "incoming", text: "B 的消息", minutesAgo: 2 },
             ],
           },
           { id: "c", name: "C", icon: "service", messages: [] },
-        ],
-        messages: [
-          { direction: "outgoing", text: "A 的旧消息", minutesAgo: 1 },
         ],
       }),
     );
@@ -51,7 +49,7 @@ test("configuration cleanup moves legacy messages into the original chat and ren
     assert.equal(report.renamed, 3);
     const data = JSON.parse(await readFile(file, "utf8"));
     assert.deepEqual(Object.keys(data), ["users", "sessions"]);
-    assert.equal(data.sessions[0].messages[0].text, "A 的旧消息");
+    assert.equal(data.sessions[0].messages[0].text, "A 的消息");
     assert.equal(data.sessions[1].messages[0].text, "B 的消息");
     assert.equal(data.sessions[0].avatar, "wx-group-1.jpg");
     assert.equal(data.sessions[1].avatar, "wx-user-2.jpg");

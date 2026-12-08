@@ -7,13 +7,19 @@ import type { ChatUser, Contact } from "./types.ts";
 import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 
 export function parseAvatarSource(source: unknown): {
-  kind: "remote" | "local" | "relative";
+  kind: "remote" | "local" | "relative" | "plugin";
   value: string;
 } {
   if (typeof source !== "string" || !source.trim() || /[\0\r\n]/.test(source)) {
     throw new Error("avatar 必须是头像文件名、http/https 链接或本地绝对路径");
   }
   const value = source.trim();
+  if (value.startsWith("plugin:")) {
+    const resource = parseAvatarSource(value.slice("plugin:".length));
+    if (resource.kind !== "relative" || !resource.value.startsWith("avatars/"))
+      throw new Error("插件头像必须使用 plugin:avatars/ 下的相对文件路径");
+    return { kind: "plugin", value: `plugin:${resource.value}` };
+  }
   if (/^https?:\/\//i.test(value)) {
     const url = new URL(value);
     if (!url.hostname) throw new Error("avatar 网络地址不正确");
@@ -61,7 +67,7 @@ function avatarFilename(value: string, aliases = configurationAvatarAliases()) {
 
 export function resolveAvatarSource(
   source: string,
-  _asset: (path: string) => string,
+  asset: (path: string) => string,
   {
     native = isTauri(),
     convert = convertFileSrc,
@@ -71,6 +77,7 @@ export function resolveAvatarSource(
   } = {},
 ) {
   const { kind, value } = parseAvatarSource(source);
+  if (kind === "plugin") return asset(value.slice("plugin:".length));
   if (kind === "remote") return value;
   if (kind === "local") return native ? convert(value) : fallback;
   const relative = avatarFilename(value, aliases);
@@ -80,34 +87,32 @@ export function resolveAvatarSource(
 }
 
 export function localAvatarPaths(
-  contacts: Pick<Contact, "avatar" | "icon" | "members">[],
+  contacts: Pick<Contact, "avatar" | "icon">[],
   directory = configurationDirectory(),
 ) {
   return [
     ...new Set(
-      contacts
-        .flatMap((contact) => [contact, ...(contact.members ?? [])])
-        .flatMap((contact) => {
-          const icon = "icon" in contact ? contact.icon : undefined;
-          const source = icon
-            ? ["service", "official", "payment"].includes(icon)
-              ? `${icon}.svg`
-              : undefined
-            : contact.avatar;
-          if (!source) return [];
-          const { kind, value } = parseAvatarSource(source);
-          if (kind === "remote") return [];
-          if (kind === "local") return [value];
-          return [
-            `${directory.replace(/[\\/]$/, "")}/avatars/${avatarFilename(value)}`,
-          ];
-        }),
+      contacts.flatMap((contact) => {
+        const icon = "icon" in contact ? contact.icon : undefined;
+        const source = icon
+          ? ["service", "official", "payment"].includes(icon)
+            ? `${icon}.svg`
+            : undefined
+          : contact.avatar;
+        if (!source) return [];
+        const { kind, value } = parseAvatarSource(source);
+        if (kind === "remote" || kind === "plugin") return [];
+        if (kind === "local") return [value];
+        return [
+          `${directory.replace(/[\\/]$/, "")}/avatars/${avatarFilename(value)}`,
+        ];
+      }),
     ),
   ];
 }
 
 export async function authorizeAvatarSources(
-  contacts: Pick<Contact, "avatar" | "icon" | "members">[],
+  contacts: Pick<Contact, "avatar" | "icon">[],
   users: ChatUser[] = [],
 ) {
   if (!isTauri()) return;

@@ -1,3 +1,4 @@
+import defaults from "../src/site-settings-defaults.json" with { type: "json" };
 import type { SiteRuleInput } from "../src/types.ts";
 import { createStorage } from "./storage.ts";
 import test from "node:test";
@@ -7,17 +8,78 @@ const source = await compilePageScript("site-css");
 import vm from "node:vm";
 import {
   normalizeSiteRule,
+  siteRuleForUserAgent,
   readSiteRules,
+  resolveSiteCss,
   savePreviewSiteRule,
   removePreviewSiteRule,
 } from "../src/site-rules.ts";
 
+test("quick UA choices preserve CSS and isolate inherited rules to the current host", () => {
+  const parent = normalizeSiteRule({
+    domain: "x.com",
+    css: "body{color:red}",
+    ua: "Custom/1",
+    uaMode: "mobile",
+    includeSubdomains: true,
+  });
+  const switched = siteRuleForUserAgent(
+    [parent],
+    "https://x.com/home",
+    "desktop",
+  );
+  assert.deepEqual(switched, { ...parent, uaMode: "desktop" });
+  assert.deepEqual(
+    siteRuleForUserAgent([switched], "https://x.com/home", "mobile"),
+    parent,
+  );
+  const child = siteRuleForUserAgent(
+    [parent],
+    "https://sub.x.com/home",
+    "desktop",
+  );
+  assert.equal(child.css, "");
+  assert.equal(child.inheritCss, true);
+  assert.equal(child.ua, "");
+  const url = new URL("https://sub.x.com/home");
+  assert.equal(resolveSiteCss([parent, child], url, ""), parent.css);
+  assert.equal(
+    resolveSiteCss([{ ...parent, css: "updated" }, child], url, ""),
+    "updated",
+  );
+  assert.equal(
+    resolveSiteCss([{ ...parent, enabled: false }, child], url, ""),
+    "",
+  );
+  assert.equal(
+    resolveSiteCss([parent, { ...child, inheritCss: false }], url, ""),
+    "",
+  );
+  assert.equal(child.domain, "sub.x.com");
+  assert.equal(child.includeSubdomains, false);
+  assert.equal(parent.uaMode, "mobile");
+  const disabled = { ...parent, enabled: false };
+  assert.equal(
+    siteRuleForUserAgent([disabled], "https://x.com", "desktop").css,
+    parent.css,
+  );
+  const unrelated = siteRuleForUserAgent(
+    [parent],
+    "https://notx.com",
+    "mobile",
+  );
+  assert.equal(unrelated.css, "");
+  assert.equal(unrelated.uaMode, "mobile");
+  assert.throws(() =>
+    siteRuleForUserAgent([], "file:///tmp/page.html", "mobile"),
+  );
+});
 test("website settings normalize domains and reject malformed UA without overwriting saved rules", () => {
   const original = globalThis.localStorage,
     values = new Map([
       [
         "shell-browser.site-settings-initialized-examples",
-        JSON.stringify(["xiaohongshu.com", "x.com"]),
+        JSON.stringify(defaults.map((rule) => rule.domain)),
       ],
     ]);
   globalThis.localStorage = createStorage({
@@ -49,6 +111,47 @@ test("website settings normalize domains and reject malformed UA without overwri
     globalThis.localStorage = original;
   }
 });
+test("website toggles and edits preserve position while new rules append", () => {
+  const original = globalThis.localStorage;
+  const values = new Map<string, string>([
+    [
+      "shell-browser.site-settings-initialized-examples",
+      JSON.stringify(defaults.map((rule) => rule.domain)),
+    ],
+  ]);
+  globalThis.localStorage = createStorage({
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  try {
+    const first = savePreviewSiteRule({ domain: "a.com" });
+    savePreviewSiteRule({ domain: "b.com" });
+    savePreviewSiteRule({ domain: "c.com" });
+    savePreviewSiteRule({ ...first, enabled: false }, first.domain);
+    assert.deepEqual(
+      readSiteRules().map((item) => item.domain),
+      ["a.com", "b.com", "c.com"],
+    );
+    assert.equal(readSiteRules()[0].enabled, false);
+    savePreviewSiteRule({ ...first, css: "body{color:red}" });
+    assert.deepEqual(
+      readSiteRules().map((item) => item.domain),
+      ["a.com", "b.com", "c.com"],
+    );
+    savePreviewSiteRule({ ...first, domain: "c.com" }, first.domain);
+    assert.deepEqual(
+      readSiteRules().map((item) => item.domain),
+      ["c.com", "b.com"],
+    );
+    savePreviewSiteRule({ domain: "d.com" });
+    assert.deepEqual(
+      readSiteRules().map((item) => item.domain),
+      ["c.com", "b.com", "d.com"],
+    );
+  } finally {
+    globalThis.localStorage = original;
+  }
+});
 test("website examples initialize once, preserve user rules and stay deleted", () => {
   const original = globalThis.localStorage;
   const values = new Map();
@@ -63,7 +166,22 @@ test("website examples initialize once, preserve user rules and stay deleted", (
     assert.equal(example.includeSubdomains, true);
     assert.match(example.css, /a#link-guide\[href="\/explore"\]/);
     assert.match(example.css, /visibility: hidden !important/);
-    assert.equal(readSiteRules().length, 2);
+    assert.equal(readSiteRules().length, defaults.length);
+    assert.equal(
+      readSiteRules().find((rule) => rule.domain === "x.com")!.uaMode,
+      "mobile",
+    );
+    assert.equal(
+      readSiteRules().find((rule) => rule.domain === "discord.com")!.uaMode,
+      "mobile",
+    );
+    const futunn = readSiteRules().find(
+      (rule) => rule.domain === "futunn.com",
+    )!;
+    assert.equal(futunn.uaMode, "mobile");
+    assert.equal(futunn.includeSubdomains, true);
+    assert.match(futunn.css, /body\.mobile #hk-cs-openappbtn/);
+    assert.match(futunn.css, /aria-label="futuhklogo"/);
     for (const rule of readSiteRules()) removePreviewSiteRule(rule.domain);
     assert.deepEqual(readSiteRules(), []);
 
@@ -114,7 +232,7 @@ test("X default CSS upgrades without changing UA or custom styles", () => {
     ["shell-browser.site-settings", JSON.stringify([legacy])],
     [
       "shell-browser.site-settings-initialized-examples",
-      JSON.stringify(["xiaohongshu.com", "x.com"]),
+      JSON.stringify(defaults.map((rule) => rule.domain)),
     ],
   ]);
   globalThis.localStorage = createStorage({
@@ -145,18 +263,18 @@ function fixture(host = "www.example.com", path = "/") {
   const original = { css: "website" };
   const document = { adoptedStyleSheets: [original] };
   const window: Pick<Window, "__shellBroSiteStyles"> = {};
+  const url = new URL(`https://${host}${path}`);
   vm.runInNewContext(source, {
     window,
     document,
     CSSStyleSheet: Sheet,
-    location: {
-      protocol: "https:",
-      hostname: host,
-      pathname: path,
-      origin: `https://${host}`,
-    },
   });
-  return { api: window.__shellBroSiteStyles!, document, original };
+  return {
+    apply: (rules: SiteRuleInput[], origin: string) =>
+      window.__shellBroSiteStyles!.apply(resolveSiteCss(rules, url, origin)),
+    document,
+    original,
+  };
 }
 const rule = (
   domain: string,
@@ -171,7 +289,7 @@ const rule = (
 });
 test("site CSS picks the most specific rule and removes only its own stylesheet", () => {
   const f = fixture();
-  f.api.apply(
+  f.apply(
     [
       rule("example.com", "parent", { includeSubdomains: true }),
       rule("www.example.com", "specific"),
@@ -180,7 +298,7 @@ test("site CSS picks the most specific rule and removes only its own stylesheet"
   );
   assert.equal(f.document.adoptedStyleSheets.length, 2);
   assert.equal(f.document.adoptedStyleSheets[1].css, "specific");
-  f.api.apply(
+  f.apply(
     [
       rule("example.com", "parent", { includeSubdomains: true }),
       rule("www.example.com", "specific", { enabled: false }),
@@ -188,19 +306,19 @@ test("site CSS picks the most specific rule and removes only its own stylesheet"
     "",
   );
   assert.equal(f.document.adoptedStyleSheets[1].css, "parent");
-  f.api.apply([], "");
+  f.apply([], "");
   assert.equal(f.document.adoptedStyleSheets.length, 1);
   assert.equal(f.document.adoptedStyleSheets[0], f.original);
 });
 test("site rules respect subdomain boundaries and leave the local conversation alone", () => {
   const f = fixture("notexample.com");
-  f.api.apply([rule("example.com", "bad", { includeSubdomains: true })], "");
+  f.apply([rule("example.com", "bad", { includeSubdomains: true })], "");
   assert.equal(f.document.adoptedStyleSheets.length, 1);
   const g = fixture("example.com");
-  g.api.apply([rule("example.com", "good")], "");
+  g.apply([rule("example.com", "good")], "");
   assert.equal(g.document.adoptedStyleSheets[1].css, "good");
   const h = fixture("localhost", "/start.html");
-  h.api.apply([rule("localhost", "bad")], "https://localhost");
+  h.apply([rule("localhost", "bad")], "https://localhost");
   assert.equal(h.document.adoptedStyleSheets.length, 1);
 });
 

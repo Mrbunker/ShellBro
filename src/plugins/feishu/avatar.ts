@@ -67,9 +67,7 @@ export function renderFeishuAvatar(
         : contact.icon === "group"
           ? "group-avatar"
           : contact.icon;
-  const group =
-    contact.isGroup ??
-    (kind === "group-avatar" || contact.members !== undefined);
+  const group = contact.isGroup ?? kind === "group-avatar";
   if (!self && group && (!kind || kind === "group-avatar")) {
     const name = contact.name || "群聊";
     const fallback = `data:image/svg+xml,${encodeURIComponent(groupAvatarSvg(groupAvatarIndex(contact.id || name)))}`;

@@ -35,9 +35,53 @@ export function normalizeSiteRule(input: SiteRuleInput): SiteRule {
     ua,
     uaMode,
     css,
+    ...(input.inheritCss === true && { inheritCss: true }),
     enabled: input.enabled ?? true,
     includeSubdomains: input.includeSubdomains ?? false,
   };
+}
+export function siteRuleForUserAgent(
+  rules: SiteRule[],
+  address: string,
+  mode: "desktop" | "mobile",
+): SiteRule {
+  const url = new URL(address);
+  if (!["http:", "https:"].includes(url.protocol))
+    throw new Error("当前页面不支持网站 UA 设置");
+  const domain = url.hostname.toLowerCase().replace(/\.$/, "");
+  const existing = rules.find((rule) => rule.domain === domain);
+  return normalizeSiteRule({
+    ...(existing ?? { inheritCss: true }),
+    domain,
+    uaMode: mode,
+    enabled: true,
+    includeSubdomains: existing?.includeSubdomains ?? false,
+  });
+}
+export function resolveSiteCss(
+  rules: SiteRuleInput[],
+  url: URL,
+  homeOrigin: string,
+) {
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.hostname === "tauri.localhost" ||
+    (url.origin === homeOrigin &&
+      ["/start.html", "/history.html"].includes(url.pathname))
+  )
+    return "";
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
+  return (
+    rules
+      .filter(
+        (rule) =>
+          rule.enabled &&
+          !rule.inheritCss &&
+          (host === rule.domain ||
+            (rule.includeSubdomains && host.endsWith(`.${rule.domain}`))),
+      )
+      .sort((a, b) => b.domain.length - a.domain.length)[0]?.css ?? ""
+  );
 }
 export function readSiteRules(): SiteRule[] {
   try {
@@ -77,10 +121,22 @@ export function savePreviewSiteRule(
   previousDomain?: string,
 ) {
   const rule = normalizeSiteRule(input);
-  const values = readSiteRules().filter(
-    (item) => item.domain !== rule.domain && item.domain !== previousDomain,
+  const current = readSiteRules();
+  const previousIndex = previousDomain
+    ? current.findIndex((item) => item.domain === previousDomain)
+    : -1;
+  const index =
+    previousIndex >= 0
+      ? previousIndex
+      : current.findIndex((item) => item.domain === rule.domain);
+  const values = current.flatMap((item, position) =>
+    position === index
+      ? [rule]
+      : item.domain === rule.domain || item.domain === previousDomain
+        ? []
+        : [item],
   );
-  values.push(rule);
+  if (index < 0) values.push(rule);
   if (values.length > 100) throw new Error("最多支持 100 个网站设置");
   localStorage.setItem(KEY, JSON.stringify(values));
   return rule;

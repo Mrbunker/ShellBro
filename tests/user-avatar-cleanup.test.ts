@@ -19,14 +19,23 @@ test("group replacement updates references and cleanup keeps used avatars and li
   try {
     for (const name of ["avatars", "themes/feishu", "state/legacy-backup"])
       await mkdir(path.join(root, name), { recursive: true });
-    const contacts = [
-      { id: "g1", name: "图片群", avatar: "group.jpg", messages: [] },
-      { id: "g2", name: "图标群", icon: "group", messages: [] },
-      { id: "p1", name: "个人", avatar: "person.jpg", messages: [] },
+    const sessions = [
+      {
+        id: "g1",
+        name: "图片群",
+        avatar: "group.jpg",
+        isGroup: true,
+        messages: [],
+      },
+      { id: "g2", name: "图标群", icon: "group", isGroup: true, messages: [] },
+      { id: "p1", name: "个人", userId: "p1", messages: [] },
     ];
     await writeFile(
       path.join(root, "themes/feishu/messages.json"),
-      JSON.stringify({ contacts }),
+      JSON.stringify({
+        users: [{ id: "p1", name: "个人", avatar: "person.jpg" }],
+        sessions,
+      }),
     );
     for (const name of ["person.jpg", "unused.jpg", "self.jpg"])
       await writeFile(path.join(root, "avatars", name), name);

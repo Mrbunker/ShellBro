@@ -15,37 +15,29 @@ pub fn require_shell(webview: &tauri::Webview) -> Result<(), String> {
 }
 
 pub fn is_home(app: &tauri::AppHandle, url: &tauri::Url) -> bool {
-    if !url.path().ends_with("/start.html") {
-        return false;
-    }
-    if url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") {
-        return true;
-    }
-    cfg!(debug_assertions)
-        && app
-            .config()
-            .build
-            .dev_url
-            .as_ref()
-            .is_some_and(|local| local.origin() == url.origin())
+    is_app_page(url, "/start.html", dev_url(app))
 }
-fn is_history_url(url: &tauri::Url, dev_url: Option<&tauri::Url>) -> bool {
-    if url.path() != "/history.html" {
-        return false;
+fn dev_url(app: &tauri::AppHandle) -> Option<&tauri::Url> {
+    if tauri::is_dev() {
+        app.config().build.dev_url.as_ref()
+    } else {
+        None
     }
-    (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
-        || (matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost"))
-        || dev_url.is_some_and(|local| local.origin() == url.origin())
+}
+fn is_app_page(url: &tauri::Url, path: &str, dev_url: Option<&tauri::Url>) -> bool {
+    let packaged = if cfg!(any(windows, target_os = "android")) {
+        matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost")
+    } else {
+        url.scheme() == "tauri" && url.host_str() == Some("localhost")
+    };
+    url.path() == path
+        && url.username().is_empty()
+        && url.password().is_none()
+        && ((packaged && url.port().is_none())
+            || dev_url.is_some_and(|local| local.origin() == url.origin()))
 }
 pub fn is_history(app: &tauri::AppHandle, url: &tauri::Url) -> bool {
-    is_history_url(
-        url,
-        if cfg!(debug_assertions) {
-            app.config().build.dev_url.as_ref()
-        } else {
-            None
-        },
-    )
+    is_app_page(url, "/history.html", dev_url(app))
 }
 fn record_visit(app: &tauri::AppHandle, url: &tauri::Url, title: String) {
     if !matches!(url.scheme(), "http" | "https") || is_home(app, url) || is_history(app, url) {
@@ -137,6 +129,7 @@ pub fn create_view_with_ua(
                 let _ = state.session.save(&loaded);
             }
             let _ = loaded.emit_to("shell", "url-changed", url.as_str());
+            let _ = crate::site_settings::apply_page_styles(&loaded, &webview, &url);
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
                 let mode = loaded
                     .state::<BrowserState>()
@@ -148,7 +141,7 @@ pub fn create_view_with_ua(
                 let _ = crate::url_policy::apply(&loaded, mode);
                 #[cfg(target_os = "macos")]
                 {
-                    let _ = crate::site_settings::apply_loaded(&loaded, &url);
+                    let _ = crate::site_settings::apply_loaded_agent(&loaded, &webview, &url);
                     let app = loaded.clone();
                     let fallback = url.host_str().unwrap_or(url.as_str()).to_owned();
                     let _ = webview.with_webview(move |platform| {
@@ -165,7 +158,7 @@ pub fn create_view_with_ua(
                 record_visit(&loaded, &url, url.host_str().unwrap_or(url.as_str()).into());
             }
         });
-    builder = builder.initialization_script(crate::site_settings::script(app));
+    builder = builder.initialization_script(crate::site_settings::initialization_script(app));
     let selected_agent = if let Some(page) = page.as_ref().filter(|page| !page.home) {
         crate::site_settings::agent_for_url(app, ua, &tauri::Url::parse(&page.url)?)
     } else {
@@ -443,13 +436,15 @@ mod history_tests {
     #[test]
     fn history_access_requires_the_exact_local_page() {
         let dev = tauri::Url::parse("http://127.0.0.1:1420").unwrap();
-        for address in [
-            "tauri://localhost/history.html",
-            "http://tauri.localhost/history.html",
-            "http://127.0.0.1:1420/history.html",
-        ] {
-            assert!(is_history_url(
+        let packaged = if cfg!(any(windows, target_os = "android")) {
+            "http://tauri.localhost/history.html"
+        } else {
+            "tauri://localhost/history.html"
+        };
+        for address in [packaged, "http://127.0.0.1:1420/history.html"] {
+            assert!(is_app_page(
                 &tauri::Url::parse(address).unwrap(),
+                "/history.html",
                 Some(&dev)
             ));
         }
@@ -460,15 +455,42 @@ mod history_tests {
             "http://127.0.0.1:1420/start.html",
             "tauri://other/history.html",
         ] {
-            assert!(!is_history_url(
+            assert!(!is_app_page(
                 &tauri::Url::parse(address).unwrap(),
+                "/history.html",
                 Some(&dev)
             ));
         }
-        assert!(!is_history_url(
+        assert!(!is_app_page(
             &tauri::Url::parse("http://127.0.0.1:1420/history.html").unwrap(),
+            "/history.html",
             None
         ));
+    }
+    #[test]
+    fn start_page_requires_the_exact_app_address_and_accepts_a_theme_query() {
+        let dev = tauri::Url::parse("http://127.0.0.1:1420").unwrap();
+        let http_app = cfg!(any(windows, target_os = "android"));
+        for (address, expected) in [
+            ("tauri://localhost/start.html?theme=wechat", !http_app),
+            ("http://tauri.localhost/start.html?theme=wechat", http_app),
+            ("http://127.0.0.1:1420/start.html", true),
+            ("tauri://other/start.html", false),
+            ("tauri://localhost/nested/start.html", false),
+            ("http://tauri.localhost:8080/start.html", false),
+            ("http://127.0.0.1:1421/start.html", false),
+            ("https://example.com/start.html", false),
+        ] {
+            assert_eq!(
+                is_app_page(
+                    &tauri::Url::parse(address).unwrap(),
+                    "/start.html",
+                    Some(&dev)
+                ),
+                expected,
+                "{address}"
+            );
+        }
     }
 }
 

@@ -82,11 +82,11 @@ CSS 使用主题自己的 class，以免影响其他主题。仓库 CSS 只在�
 | `avatar`                                        | 用户头像 URL                 |
 | `messages`                                      | 当前插件的聊天消息数组       |
 
-需要头像设置时在清单中声明 `"features": ["avatar"]`，头像由用户配置提供，主题不附带预设头像文件。输出自己的头像节点时使用 `data-self-avatar`，宿主会同步修改。
+需要头像设置时在清单中声明 `"features": ["avatar"]`，自己的头像由用户配置提供；示例用户和群头像可作为插件资源分发。输出自己的头像节点时使用 `data-self-avatar`，宿主会同步修改。
 
-需要消息 JSON 设置时声明 `"features": ["messages"]`，并在 JS 默认导出中提供 `defaultMessages` 和 `defaultContacts` 数组。每条消息使用 `{ "direction": "incoming", "text": "啊？", "minutesAgo": 3 }`；`outgoing` 为自己，`minutesAgo` 可省略。消息按旧到新排列。
+需要消息 JSON 设置时声明 `"features": ["messages"]`，并在 JS 默认导出中提供 `defaultConversation: { users: [...], sessions: [...] }`。每条消息使用 `{ "direction": "incoming", "text": "啊？", "minutesAgo": 3 }`；`outgoing` 为自己，`minutesAgo` 可省略。消息按旧到新排列。宿主初始化和恢复默认时使用完整默认示例；已有配置优先。
 
-设置、消息与编辑草稿均按插件 ID 保存。内置微信主题沿用原存储键，已有头像和消息继续生效。
+设置、消息与编辑草稿均按插件 ID 保存。
 
 ## 专属设置
 
@@ -113,22 +113,24 @@ CSS 使用主题自己的 class，以免影响其他主题。仓库 CSS 只在�
 
 `switch` 使用 UI SDK Switch，默认值为布尔值。地址栏的“输入框不展示当前 URL”由宿主的通用设置统一控制，所有内置及仓库主题共用；插件无需声明此项。
 
+`select` 中的每个选项都提供 `swatch: { light, dark }` 时，宿主会显示色板。两个值均为 CSS 背景值，支持纯色和渐变，选项的 `value` 和 `label` 保持来自清单。
+
 正确的输入自动保存并更新主题。JSON 错误显示在字段下，保留已生效值。卸载主题保留其设置，重新安装相同 ID 后恢复。
 
-消息 JSON 编辑器使用 `{ "users": [...], "sessions": [...] }`。用户字段为 `id`、`name`、可选 `avatar`、`avatarLocale`；会话字段包含 `id`、`userId`（个人会话）、`name`（群聊或特殊联系人名称）、`avatar` 或 `icon`（群聊或特殊联系人头像）、`preview`、`minutesAgo`，以及 `pinned`、`active`、`isGroup`、`isBot`。`active` 最多一个。旧 `contacts` 与群内 `members` 会自动迁移，个人头像与成员资料集中到 `users`。空会话或空消息数组仍可保存。
+消息 JSON 编辑器使用 `{ "users": [...], "sessions": [...] }`。用户字段为 `id`、`name`、可选 `avatar`、`avatarLocale`；会话字段包含 `id`、`userId`（个人会话）、`name`（群聊或特殊联系人名称）、`avatar` 或 `icon`（群聊或特殊联系人头像）、`preview`、`minutesAgo`，以及 `pinned`、`active`、`isGroup`、`isBot`。`active` 最多一个。个人头像与群成员资料集中到 `users`；不接受 `contacts`、群内 `members` 或顶层 `messages`。空会话或空消息数组仍可保存。
 
-每个会话还可提供 `messages` 数组。宿主处理带 `data-contact-id="会话 id"` 的元素的点击及 Enter/空格操作，更新 `active`，从该会话派生当前消息，并通过 `onMessagesChanged` 刷新会话列表与标题，切换到消息面板。`context.messages` 始终从当前会话的 `messages` 派生，不写入顶层 JSON；旧的顶层消息只迁移到原 active 会话。微信、飞书在数组为空时显示一条收到的“[不支持的消息]”，配置仍保留空数组。建议会话元素声明 `role="button"`、`tabindex="0"`、`aria-pressed`。
+每个会话还可提供 `messages` 数组。宿主处理带 `data-contact-id="会话 id"` 的元素的点击及 Enter/空格操作，更新 `active`，从该会话派生当前消息，并通过 `onMessagesChanged` 刷新会话列表与标题，切换到消息面板。`context.messages` 始终从当前会话的 `messages` 派生，不写入顶层 JSON。建议会话元素声明 `role="button"`、`tabindex="0"`、`aria-pressed`。
 
 头像示例：`"avatar": "su-xiaobo.jpg"`、`"avatar": "https://example.com/avatar.jpg"`、`"avatar": "/Users/yourname/Pictures/avatar.png"`。相对文件名从用户配置目录的 `avatars/` 中读取，也可直接写 `avatars/su-xiaobo.jpg`；Windows 路径在 JSON 中需转义反斜杠，例如 `"avatar": "C:\\Users\\yourname\\Pictures\\avatar.png"`。本地绝对路径在桌面应用中通过 Tauri asset 协议加载，浏览器预览显示生成的文字头像。`icon` 字段优先于 `avatar`，使用自定义头像时移除 `icon`。
 
-`sdk.avatar(source)` 将上述三种头像来源解析成可用于 `img.src` 的地址。会话列表与聊天消息均应使用此接口；相对头像从用户配置目录的 `avatars/` 解析，与插件资源目录无关。本地文件访问仅授权消息 JSON 中的头像文件。
+`sdk.avatar(source)` 将上述头像来源解析成可用于 `img.src` 的地址。会话列表与聊天消息均应使用此接口；普通相对头像从用户配置目录的 `avatars/` 解析；`plugin:avatars/photo.jpg` 通过当前插件的 `sdk.asset("avatars/photo.jpg")` 加载。本地文件访问仅授权消息 JSON 中的头像文件。
 
-飞书主题中，个人未填写 `avatar` 时使用姓名文字头像：中文取末尾两字、英文取名和姓首字母；日文姓名含假名时自动识别，纯汉字日文姓名可用 `"avatarLocale": "ja"` 指定。个人头像使用四种渐变背景与白色文字。
+群聊会话填写 `isGroup: true`，收到的消息使用 `senderId` 引用顶层 `users[].id`。发送者姓名和头像均从该用户读取，多个群可以共享同一用户资料。自己发送的消息使用 `context.avatar`。
 
-微信与飞书群聊会话填写 `isGroup: true`，收到的消息使用 `senderId` 引用顶层 `users[].id`。发送者姓名和头像均从该用户读取，多个群可以共享同一用户资料；不再在群内重复声明成员。自己发送的消息使用 `context.avatar`。所有用户头像文件也由宿主授权访问。微信气泡左右分布，飞书继续支持全部左对齐与左右分布。
+`context.users` 是用户资料，`context.sessions` 是原始会话数据，`context.contacts` 是合并个人用户资料后的会话视图。主题用 `data-contact-id` 声明可切换的会话元素；这些运行时名称不会写入消息 JSON。
 
-`context.users` 是用户资料，`context.sessions` 是会话视图（个人头像从用户资料派生）。为兼容旧 API v1 插件，`context.contacts` 保留为同一会话视图的别名，`defaultContacts` 和 `data-contact-id` 点击接口仍可使用；这些兼容名称不写入新 JSON。
+## 随插件分发消息和头像
 
-飞书的机器人标签仅由 `isBot: true` 控制；省略或填写 `false` 时不显示，不根据 `id` 或 `icon` 推断。会话摘要不会触发通话总结等额外内容，消息不自动显示已读标记。
+将默认消息配置放在模块的 `defaultConversation` 中。可以将同一份内容随插件打包为 `messages.json`，供用户查看或导入。
 
-飞书的 `pinned: true` 会话同时出现在上方置顶区和完整会话列表，两处共享同一条 JSON 记录及选中状态。
+示例头像使用 `plugin:avatars/<文件名>`，将对应图片提交到插件仓库的 `avatars/`。安装后直接从插件仓库读取资源。

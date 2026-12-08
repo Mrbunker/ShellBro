@@ -15,9 +15,8 @@ export function createThemeContext(theme: ThemeDefinition) {
   const asset = (path: string) =>
     theme.asset ? theme.asset(path) : `/${path.replace(/^\//, "")}`;
   const conversation = getConversation(
-    theme.defaultMessages,
-    theme.defaultContacts,
     messageKey(theme),
+    theme.defaultConversation,
   );
   return {
     themeId: theme.id,

@@ -180,8 +180,12 @@ function AddressDisplaySettings({
   }
   return (
     <section>
-      <label className="settings-toggle" htmlFor="settings-hide-current-url">
-        <span>输入框不展示当前 URL</span>
+      <div className="settings-section-heading">
+        <h2>
+          <label htmlFor="settings-hide-current-url">
+            输入框不展示当前 URL
+          </label>
+        </h2>
         <Switch
           id="settings-hide-current-url"
           aria-label="输入框不展示当前 URL"
@@ -191,7 +195,7 @@ function AddressDisplaySettings({
         >
           <SwitchThumb />
         </Switch>
-      </label>
+      </div>
       {error && (
         <p role="alert" className="settings-error">
           {error}
@@ -374,8 +378,7 @@ export function createSettings({
                   <MessageEditor
                     themeId={theme.id}
                     storageKey={messageKey(theme)}
-                    defaults={theme.defaultMessages || []}
-                    defaultContacts={theme.defaultContacts || []}
+                    defaultConversation={theme.defaultConversation}
                     onMessages={(value) => onMessages(theme, value)}
                   />
                 )}

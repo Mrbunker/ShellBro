@@ -103,12 +103,16 @@ test("conversation storage retains each avatar source without losing messages", 
   });
   try {
     const value = {
-      contacts: [
-        { name: "A", avatar: "photo.png" },
-        { name: "B", avatar: "https://example.com/photo.png" },
-        { name: "C", avatar: "/Users/person/头像.png" },
+      users: [],
+      sessions: [
+        { name: "A", avatar: "photo.png", messages: [] },
+        {
+          name: "B",
+          avatar: "https://example.com/photo.png",
+          messages: [],
+        },
+        { name: "C", avatar: "/Users/person/头像.png", messages: [] },
       ],
-      messages: [{ direction: "incoming", text: "啊？", minutesAgo: 1 }],
     };
     const normalized = validateConversation(value);
     saveConversation(value);
@@ -116,7 +120,7 @@ test("conversation storage retains each avatar source without losing messages", 
     assert.throws(() =>
       saveConversation({
         ...value,
-        contacts: [{ name: "D", avatar: "../outside.png" }],
+        sessions: [{ name: "D", avatar: "../outside.png", messages: [] }],
       }),
     );
     assert.deepEqual(getConversation(), normalized);
@@ -125,19 +129,16 @@ test("conversation storage retains each avatar source without losing messages", 
   }
 });
 
-test("group member images are authorized alongside conversation avatars", () => {
+test("user images are authorized alongside conversation avatars", () => {
   assert.deepEqual(
     localAvatarPaths(
       [
         {
           icon: "group-avatar",
-          members: [
-            { id: "u1", name: "A", avatar: "member.png" },
-            { id: "u2", name: "B", avatar: "/tmp/member.jpg" },
-            { id: "u3", name: "C", avatar: "https://example.com/member.png" },
-          ],
         },
         { avatar: "member.png" },
+        { avatar: "/tmp/member.jpg" },
+        { avatar: "https://example.com/member.png" },
       ],
       "/config",
     ),
@@ -152,4 +153,37 @@ test("browser preview preserves each user's fallback for inaccessible local avat
       resolveAvatarSource(source, (path) => path, { native: false, fallback }),
       fallback,
     );
+});
+
+test("bundled avatars resolve through the selected plugin while user files remain local", () => {
+  assert.deepEqual(parseAvatarSource("plugin:avatars/user.png"), {
+    kind: "plugin",
+    value: "plugin:avatars/user.png",
+  });
+  for (const native of [true, false]) {
+    assert.equal(
+      resolveAvatarSource(
+        "plugin:avatars/user.png",
+        (file) => `theme://localhost/demo/revision/${file}`,
+        { native },
+      ),
+      "theme://localhost/demo/revision/avatars/user.png",
+    );
+  }
+  assert.deepEqual(
+    localAvatarPaths(
+      [{ avatar: "plugin:avatars/user.png" }, { avatar: "user.png" }],
+      "/config",
+    ),
+    ["/config/avatars/user.png"],
+  );
+  for (const source of [
+    "plugin:avatars/../private.png",
+    "plugin:avatars/%2e%2e/private.png",
+    "plugin:/tmp/private.png",
+    "plugin:https://example.com/image.png",
+    "plugin:other/image.png",
+    "plugin:avatars\\image.png",
+  ])
+    assert.throws(() => parseAvatarSource(source));
 });

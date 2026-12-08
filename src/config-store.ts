@@ -27,6 +27,8 @@ function managed(key: string) {
 }
 interface ConfigurationState {
   cache?: Record<string, string>;
+  committed?: Record<string, string>;
+  pending: Map<string, number>;
   directory?: string;
   avatarFiles?: string[];
   avatarAliases?: Record<string, string>;
@@ -42,6 +44,7 @@ const host = globalThis as typeof globalThis & {
 const state: ConfigurationState = (host.__shellBroConfiguration ||= {
   writes: Promise.resolve(),
   revision: 0,
+  pending: new Map(),
 });
 
 function sameConfigurationValue(key: string, left?: string, right?: string) {
@@ -90,7 +93,7 @@ export const configurationStorage = {
     const previous = state.cache[key];
     if (sameConfigurationValue(key, previous, value)) return;
     state.cache[key] = value;
-    enqueue(key, value, previous);
+    enqueue(key, value);
   },
   removeItem(key: string) {
     if (!state.cache || !managed(key)) {
@@ -100,24 +103,31 @@ export const configurationStorage = {
     const previous = state.cache[key];
     if (previous === undefined) return;
     delete state.cache[key];
-    enqueue(key, null, previous);
+    enqueue(key, null);
   },
 };
-function enqueue(key: string, value: string | null, previous?: string) {
-  state.revision++;
+function enqueue(key: string, value: string | null) {
+  const revision = ++state.revision;
+  state.pending.set(key, revision);
   state.writes = state.writes
     .then(async () => {
       await invoke("save_configuration", { key, value });
+      if (value === null) delete state.committed![key];
+      else state.committed![key] = value;
     })
     .catch((error: unknown) => {
       state.failure = error;
-      if (state.cache && (state.cache[key] ?? null) === value) {
-        if (previous === undefined) delete state.cache[key];
-        else state.cache[key] = previous;
+      if (state.pending.get(key) === revision) {
+        const committed = state.committed![key];
+        if (committed === undefined) delete state.cache![key];
+        else state.cache![key] = committed;
       }
       window.dispatchEvent(
         new CustomEvent("configuration-error", { detail: error }),
       );
+    })
+    .finally(() => {
+      if (state.pending.get(key) === revision) state.pending.delete(key);
     });
 }
 export async function flushConfiguration() {
@@ -145,6 +155,7 @@ export function messageConfigurationPath(themeId: string) {
 function applySnapshot(snapshot: ConfigurationSnapshot, notify: boolean) {
   const previous = state.cache || {};
   state.cache = snapshot.values;
+  state.committed = { ...snapshot.values };
   state.directory = snapshot.directory;
   state.avatarFiles = snapshot.avatarFiles || [];
   state.avatarAliases = snapshot.avatarAliases || {};
@@ -168,10 +179,11 @@ function applySnapshot(snapshot: ConfigurationSnapshot, notify: boolean) {
 export async function reloadConfiguration() {
   if (!state.cache) return;
   await flushConfiguration();
+  if (state.pending.size) return;
   const revision = state.revision;
   const snapshot = await invoke<ConfigurationSnapshot>("load_configuration");
   await validateSnapshot(snapshot);
-  if (revision === state.revision) {
+  if (revision === state.revision && !state.pending.size) {
     applySnapshot(snapshot, true);
     window.dispatchEvent(new Event("configuration-loaded"));
   }

@@ -1,4 +1,3 @@
-import type { SiteRuleInput } from "../src/types.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compilePageScript } from "../scripts/page-script.ts";
@@ -19,6 +18,7 @@ function page(
   };
   const events: string[] = [];
   const document = { readyState: "loading" };
+  const navigator = { userAgent };
   const window: {
     innerWidth: number;
     innerHeight: number;
@@ -35,7 +35,7 @@ function page(
     document,
     Event,
     requestAnimationFrame: (callback: () => void) => callback(),
-    navigator: { userAgent },
+    navigator,
     location: {
       protocol: "https:",
       hostname: "x.com",
@@ -44,13 +44,16 @@ function page(
       ...location,
     },
   });
-  window.__shellBroMobileScreen!.apply([], userAgent, "https://localhost");
+  window.__shellBroMobileScreen!.apply("https://localhost");
   return {
     screen,
     window,
     document,
     events,
-    api: window.__shellBroMobileScreen!,
+    applyAgent(agent: string) {
+      navigator.userAgent = agent;
+      window.__shellBroMobileScreen!.apply("https://localhost");
+    },
   };
 }
 
@@ -96,70 +99,31 @@ test("desktop UA and the local start page retain their native screen dimensions"
   );
 });
 
-test("saved mobile rules take precedence over a stale desktop navigator UA and restore native metrics when disabled", () => {
-  const { screen, window, api } = page("Macintosh Safari");
-  const rules: SiteRuleInput[] = [
-    {
-      domain: "x.com",
-      enabled: true,
-      includeSubdomains: true,
-      uaMode: "mobile",
-    },
-  ];
-  api.apply(rules, "Macintosh Safari", "");
+test("the webview's mobile UA enables responsive metrics and its desktop UA restores them", () => {
+  const { screen, window, applyAgent } = page("Macintosh Safari");
+  applyAgent("iPhone Mobile");
   assert.equal(screen.width, 420);
   window.innerWidth = 1100;
   assert.equal(screen.width, 1100);
-  api.apply([{ ...rules[0], enabled: false }], "Macintosh Safari", "");
+  applyAgent("Macintosh Safari");
   assert.equal(screen.width, 1920);
   assert.equal(screen.availHeight, 1055);
-  api.apply(rules, "Macintosh Safari", "");
+  applyAgent("Android Mobile/1");
   window.innerWidth = 390;
   assert.equal(screen.width, 390);
 });
 
-test("desktop site overrides global mobile, while inherit and custom mobile UA follow their resolved agent", () => {
-  const { screen, api } = page("iPhone Mobile");
-  const rule: SiteRuleInput = {
-    domain: "x.com",
-    enabled: true,
-    uaMode: "desktop",
-  };
-  api.apply([rule], "iPhone Mobile", "");
-  assert.equal(screen.width, 1920);
-  api.apply([{ ...rule, uaMode: "inherit" }], "iPhone Mobile", "");
-  assert.equal(screen.width, 420);
-  api.apply(
-    [{ ...rule, uaMode: "custom", ua: "Desktop/1" }],
-    "iPhone Mobile",
-    "",
-  );
-  assert.equal(screen.width, 1920);
-  api.apply(
-    [{ ...rule, uaMode: "custom", ua: "Android Mobile/1" }],
-    "Desktop/1",
-    "",
-  );
-  assert.equal(screen.width, 420);
-  api.apply(
-    [{ ...rule, domain: "notx.com", uaMode: "mobile" }],
-    "Desktop/1",
-    "",
-  );
-  assert.equal(screen.width, 1920);
-});
-
 test("a viewport that settles during loading triggers one layout update after load", () => {
-  const { window, document, events, api } = page("iPhone Mobile");
+  const { window, document, events, applyAgent } = page("iPhone Mobile");
   window.innerWidth = 980;
-  api.apply([], "iPhone Mobile", "");
+  applyAgent("iPhone Mobile");
   assert.deepEqual(events, []);
   window.innerWidth = 420;
   document.readyState = "complete";
-  api.apply([], "iPhone Mobile", "");
+  applyAgent("iPhone Mobile");
   assert.deepEqual(events, ["resize"]);
-  api.apply([], "iPhone Mobile", "");
+  applyAgent("iPhone Mobile");
   assert.deepEqual(events, ["resize"]);
-  api.apply([], "Macintosh Safari", "");
+  applyAgent("Macintosh Safari");
   assert.deepEqual(events, ["resize", "resize"]);
 });

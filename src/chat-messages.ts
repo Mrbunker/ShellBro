@@ -63,10 +63,7 @@ export function parseMessages(json: string) {
   return validateMessages(value);
 }
 
-export function validateContacts(
-  value: unknown,
-  _defaults: unknown[] = [],
-): Contact[] {
+export function validateContacts(value: unknown): Contact[] {
   if (!Array.isArray(value)) throw new Error("contacts 必须是会话列表数组");
   if (value.length > 200) throw new Error("最多支持 200 个会话");
   const ids = new Set();
@@ -150,9 +147,6 @@ export function validateContacts(
       ...(typeof contact.isGroup === "boolean"
         ? { isGroup: contact.isGroup }
         : {}),
-      ...(contact.members !== undefined
-        ? { members: validateUsers(contact.members, `${prefix}的 members`) }
-        : {}),
       preview: contact.preview ?? "",
       minutesAgo,
       pinned: contact.pinned === true,
@@ -215,15 +209,7 @@ export function validateUsers(value: unknown, prefix = "users"): ChatUser[] {
 }
 
 export function isGroupSession(session: Partial<Contact>) {
-  return (
-    session.isGroup ??
-    (session.icon === "group" ||
-      session.icon === "group-avatar" ||
-      session.members !== undefined ||
-      /^((?:wx|fs)-)?group[-.]/.test(
-        (session.avatar ?? "").split(/[\\/]/).at(-1) ?? "",
-      ))
-  );
+  return session.isGroup === true;
 }
 
 export function resolveMessageSender(
@@ -251,104 +237,39 @@ export function sessionViews(conversation: Conversation): Contact[] {
   });
 }
 
-export function validateConversation(
-  value: unknown,
-  defaultContacts: unknown[] = [],
-): Conversation {
-  if (Array.isArray(value)) {
-    const sessions = validateContacts(defaultContacts);
-    const selected = sessions.find((session) => session.active);
-    const messages = validateMessages(value);
-    if (selected) {
-      selected.messages = messages;
-      selected.preview = messages.at(-1)?.text ?? "";
-      if (messages.length) selected.minutesAgo = messages.at(-1)!.minutesAgo;
-    }
-    return validateConversation({ contacts: sessions });
-  }
-  if (!value || typeof value !== "object")
+export function validateConversation(value: unknown): Conversation {
+  if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("消息 JSON 必须包含 users 和 sessions");
   const input = value as Record<string, unknown>;
-  const users = validateUsers(
-    input.sessions !== undefined ? input.users : (input.users ?? []),
-  );
-  const explicitIds = new Set(users.map((user) => user.id));
-  const rawSessions = input.sessions ?? input.contacts;
+  if ("contacts" in input || "messages" in input)
+    throw new Error("消息 JSON 顶层只支持 users 和 sessions");
+  const users = validateUsers(input.users);
+  const rawSessions = input.sessions;
   if (!Array.isArray(rawSessions))
-    throw new Error("sessions 必须是会话列表数组（旧 contacts 仍可读取）");
+    throw new Error("sessions 必须是会话列表数组");
   const sessions = validateContacts(
     rawSessions.map((entry: unknown) => {
       if (!entry || typeof entry !== "object") return entry;
       const session = entry as Record<string, unknown>;
+      if ("members" in session)
+        throw new Error("会话不支持 members，请使用顶层 users");
       const user = users.find((user) => user.id === session.userId);
-      if (input.sessions !== undefined && session.userId !== undefined && !user)
-        throw new Error(`会话的 userId 未在 users 中声明`);
+      if (session.userId !== undefined && !user)
+        throw new Error("会话的 userId 未在 users 中声明");
       return { ...session, name: session.name ?? user?.name };
     }),
   );
-  const selected = sessions.find((session) => session.active);
-  if (selected && selected.messages === undefined)
-    selected.messages =
-      input.messages === undefined ? [] : validateMessages(input.messages);
-  else if (input.messages !== undefined) validateMessages(input.messages);
   for (const session of sessions) {
     session.messages ??= [];
-    if (isGroupSession(session)) session.isGroup = true;
-    if (
-      input.sessions === undefined &&
-      !isGroupSession(session) &&
-      !session.userId &&
-      (!session.icon || session.icon === "initial") &&
-      !session.isBot
-    )
-      session.userId = session.id;
-    if (session.userId) {
-      const current = users.find((user) => user.id === session.userId);
-      if (!current && input.sessions !== undefined)
-        throw new Error(`会话 ${session.id} 的 userId 未在 users 中声明`);
-      if (!current)
-        users.push({
-          id: session.userId,
-          name: session.name,
-          ...(session.avatar ? { avatar: session.avatar } : {}),
-          ...(session.avatarLocale
-            ? { avatarLocale: session.avatarLocale }
-            : {}),
-        });
+    const latest = session.messages.at(-1);
+    if (latest) session.minutesAgo = latest.minutesAgo;
+    if (session.userId)
       if (!session.icon || session.icon === "initial") {
         delete session.avatar;
         delete session.avatarLocale;
       }
-    }
-    for (const member of session.members ?? []) {
-      const current = users.find((user) => user.id === member.id);
-      if (!current) users.push(member);
-      else if (!explicitIds.has(member.id)) {
-        if (
-          current.name !== member.name ||
-          (current.avatar && member.avatar && current.avatar !== member.avatar)
-        ) {
-          const base = `${session.id.slice(0, 30)}-${member.id.slice(0, 30)}`;
-          let id = base;
-          let suffix = 1;
-          while (users.some((user) => user.id === id))
-            id = `${base}-${suffix++}`;
-          users.push({ ...member, id });
-          session.messages = session.messages.map((message) =>
-            message.senderId === member.id
-              ? { ...message, senderId: id }
-              : message,
-          );
-          continue;
-        }
-        if (!current.avatar && member.avatar) current.avatar = member.avatar;
-        if (!current.avatarLocale && member.avatarLocale)
-          current.avatarLocale = member.avatarLocale;
-      }
-    }
-    delete session.members;
   }
-  return { users: validateUsers(users), sessions: validateContacts(sessions) };
+  return { users, sessions };
 }
 
 export function selectConversation(
@@ -382,114 +303,49 @@ export function displayMessages(messages: Message[]): Message[] {
     : [{ direction: "incoming", text: "[不支持的消息]", minutesAgo: 0 }];
 }
 
-export function parseConversation(
-  json: string,
-  defaultContacts: unknown[] = [],
-) {
+export function parseConversation(json: string) {
   let value;
   try {
     value = JSON.parse(json);
   } catch {
     throw new Error("JSON 格式不正确，请检查引号、逗号和括号");
   }
-  return validateConversation(value, defaultContacts);
+  return validateConversation(value);
 }
 
 export function getConversation(
-  defaults: unknown[] = [],
-  defaultContacts: unknown[] = [],
   key = MESSAGES_KEY,
+  defaultConversation?: Conversation,
 ) {
   const saved = configurationStorage.getItem(key);
   if (saved !== null) {
     try {
-      return parseConversation(saved, defaultContacts);
+      return parseConversation(saved);
     } catch {
       /* Use defaults if saved data is malformed. */
     }
   }
-  return validateConversation({
-    contacts: defaultContacts,
-    messages: defaults,
-  });
+  return validateConversation(
+    defaultConversation ?? { users: [], sessions: [] },
+  );
 }
 
-export function getMessages(defaults: unknown[] = [], key = MESSAGES_KEY) {
-  const saved = configurationStorage.getItem(key);
-  if (saved === null) return validateMessages(defaults);
-  try {
-    const parsed = JSON.parse(saved);
-    return Array.isArray(parsed)
-      ? validateMessages(parsed)
-      : activeMessages(validateConversation(parsed));
-  } catch {
-    return validateMessages(defaults);
-  }
-}
-
-// Keep array-only plugins compatible, while the settings editor saves the full conversation.
-export function saveMessages(value: unknown, key = MESSAGES_KEY) {
-  if (value === null) configurationStorage.removeItem(key);
-  else {
-    const messages = validateMessages(value);
-    const existing = configurationStorage.getItem(key);
-    let conversation: Conversation | undefined;
-    try {
-      if (existing && !Array.isArray(JSON.parse(existing)))
-        conversation = validateConversation(JSON.parse(existing));
-    } catch {}
-    configurationStorage.setItem(
-      key,
-      JSON.stringify(
-        conversation
-          ? {
-              users: conversation.users,
-              sessions: conversation.sessions.map((session) =>
-                session.active ? { ...session, messages } : session,
-              ),
-            }
-          : messages,
-      ),
-    );
-  }
-}
-export function saveConversation(
-  value: unknown,
-  key = MESSAGES_KEY,
-  defaultContacts: unknown[] = [],
-) {
+export function saveConversation(value: unknown, key = MESSAGES_KEY) {
   if (value === null) configurationStorage.removeItem(key);
   else
     configurationStorage.setItem(
       key,
-      JSON.stringify(validateConversation(value, defaultContacts)),
+      JSON.stringify(validateConversation(value)),
     );
 }
 
 export function getMessageDraft(
-  defaults: unknown[] = [],
   key = MESSAGES_KEY,
-  defaultContacts: unknown[] = [],
+  defaultConversation?: Conversation,
 ) {
   const saved = configurationStorage.getItem(`${key}.draft`);
-  if (saved !== null) {
-    try {
-      const value = JSON.parse(saved);
-      return Array.isArray(value) ||
-        (value &&
-          typeof value === "object" &&
-          ("messages" in value || "contacts" in value))
-        ? JSON.stringify(validateConversation(value, defaultContacts), null, 2)
-        : saved;
-    } catch {
-      return saved;
-    }
-  }
-  return JSON.stringify(
-    getConversation(defaults, defaultContacts, key),
-    null,
-    2,
-  );
+  if (saved !== null) return saved;
+  return JSON.stringify(getConversation(key, defaultConversation), null, 2);
 }
 export function saveMessageDraft(value: string, key = MESSAGES_KEY) {
   configurationStorage.setItem(`${key}.draft`, value);

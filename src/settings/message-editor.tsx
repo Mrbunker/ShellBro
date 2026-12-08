@@ -21,23 +21,21 @@ import { messageRules, messageRulePrompt } from "./message-rules.ts";
 
 export default function MessageEditor({
   onMessages,
-  defaults,
-  defaultContacts,
+  defaultConversation,
   storageKey,
   themeId,
 }: {
   onMessages: (value: Conversation | null) => Promise<void>;
-  defaults: unknown[];
-  defaultContacts: unknown[];
+  defaultConversation?: Conversation;
   storageKey: string;
   themeId: string;
 }) {
   const [draft, setDraft] = useState(() =>
-    getMessageDraft(defaults, storageKey, defaultContacts),
+    getMessageDraft(storageKey, defaultConversation),
   );
   const [error, setError] = useState(() => {
     try {
-      parseConversation(draft, defaultContacts);
+      parseConversation(draft);
       return "";
     } catch (error) {
       return errorMessage(error);
@@ -53,13 +51,13 @@ export default function MessageEditor({
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
       if (event.key !== storageKey) return;
-      const value = getMessageDraft(defaults, storageKey, defaultContacts);
+      const value = getMessageDraft(storageKey, defaultConversation);
       clearTimeout(timer.current);
       latest.current = value;
       setDraft(value);
       setStatus("");
       try {
-        parseConversation(value, defaultContacts);
+        parseConversation(value);
         setError("");
       } catch (error) {
         setError(errorMessage(error));
@@ -67,13 +65,13 @@ export default function MessageEditor({
     };
     window.addEventListener("storage", refresh);
     return () => window.removeEventListener("storage", refresh);
-  }, [storageKey, defaults, defaultContacts]);
+  }, [storageKey, defaultConversation]);
 
   function commit(value: string) {
     clearTimeout(timer.current);
     let messages: Conversation;
     try {
-      messages = parseConversation(value, defaultContacts);
+      messages = parseConversation(value);
     } catch (error) {
       setError(errorMessage(error));
       setStatus("");
@@ -87,9 +85,7 @@ export default function MessageEditor({
         try {
           if (
             JSON.stringify(messages) !==
-            JSON.stringify(
-              getConversation(defaults, defaultContacts, storageKey),
-            )
+            JSON.stringify(getConversation(storageKey, defaultConversation))
           )
             await onMessages(messages);
           await flushConfiguration();
@@ -114,7 +110,7 @@ export default function MessageEditor({
     setStatus("");
     try {
       saveMessageDraft(value, storageKey);
-      parseConversation(value, defaultContacts);
+      parseConversation(value);
       setError("");
       setStatus("等待保存…");
       timer.current = setTimeout(() => commit(value), 450);
@@ -124,13 +120,7 @@ export default function MessageEditor({
   }
   function format() {
     try {
-      edit(
-        JSON.stringify(
-          parseConversation(latest.current, defaultContacts),
-          null,
-          2,
-        ),
-      );
+      edit(JSON.stringify(parseConversation(latest.current), null, 2));
     } catch (error) {
       setError(errorMessage(error));
     }
@@ -142,9 +132,7 @@ export default function MessageEditor({
       if (configurationStorage.getItem(storageKey) === null) {
         configurationStorage.setItem(
           storageKey,
-          JSON.stringify(
-            getConversation(defaults, defaultContacts, storageKey),
-          ),
+          JSON.stringify(getConversation(storageKey, defaultConversation)),
         );
       }
       await openMessageConfiguration(themeId);
@@ -156,7 +144,7 @@ export default function MessageEditor({
   async function copyRules() {
     try {
       await navigator.clipboard.writeText(
-        messageRulePrompt(themeId, defaultContacts),
+        messageRulePrompt(themeId, defaultConversation),
       );
       setCopyStatus("规则 Prompt 已复制");
     } catch {
@@ -170,7 +158,7 @@ export default function MessageEditor({
     await queue.current.catch(() => {});
     await onMessages(null);
     const value = JSON.stringify(
-      getConversation(defaults, defaultContacts, storageKey),
+      getConversation(storageKey, defaultConversation),
       null,
       2,
     );

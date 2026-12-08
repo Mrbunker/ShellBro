@@ -22,11 +22,13 @@ export interface SiteRuleInput {
   ua?: string;
   uaMode?: UserAgentMode | "inherit";
   css?: string;
+  inheritCss?: boolean;
   enabled?: boolean;
   includeSubdomains?: boolean;
 }
 
-export type SiteRule = Required<SiteRuleInput>;
+export type SiteRule = Required<Omit<SiteRuleInput, "inheritCss">> &
+  Pick<SiteRuleInput, "inheritCss">;
 
 export interface Message {
   direction: "incoming" | "outgoing";
@@ -42,8 +44,6 @@ export interface ChatUser {
   avatarLocale?: "zh" | "en" | "ja";
 }
 
-export type ChatMember = ChatUser;
-
 export interface Session {
   id: string;
   name: string;
@@ -53,7 +53,6 @@ export interface Session {
   isBot?: boolean;
   isGroup?: boolean;
   userId?: string;
-  members?: ChatMember[];
   preview: string;
   minutesAgo: number;
   pinned: boolean;
@@ -70,13 +69,6 @@ export type ContactInput = Pick<Contact, "name"> &
   Partial<Omit<Contact, "name" | "messages">> & {
     messages?: MessageInput[];
   };
-export interface ThemeData {
-  contacts: ContactInput[];
-  messages: MessageInput[];
-  self?: { name: string; avatar: string };
-  current?: { name: string; avatar: string };
-}
-
 export interface Conversation {
   users: ChatUser[];
   sessions: Session[];
@@ -88,7 +80,11 @@ export interface PluginSetting {
   label: string;
   description?: string;
   default?: unknown;
-  options?: { value: string; label: string }[];
+  options?: {
+    value: string;
+    label: string;
+    swatch?: { light: string; dark: string };
+  }[];
 }
 
 export interface PluginSettingsOwner {
@@ -111,6 +107,8 @@ export type BrowserAction =
   | "forward"
   | "reload"
   | "force-reload"
+  | "ua-desktop"
+  | "ua-mobile"
   | "focus-address"
   | "focus-page"
   | "focus-shell"
@@ -179,8 +177,7 @@ export interface ThemeImplementation {
   onMessagesChanged?: (
     options: Pick<ThemeMountContext, "root" | "context">,
   ) => void;
-  defaultMessages?: MessageInput[];
-  defaultContacts?: ContactInput[];
+  defaultConversation?: Conversation;
   asset?: (path: string) => string;
   data?: unknown;
 }

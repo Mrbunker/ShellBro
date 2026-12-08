@@ -1,4 +1,4 @@
-import type { SiteRuleInput, OpenMode } from "./types.ts";
+import type { OpenMode } from "./types.ts";
 
 declare global {
   interface Window {
@@ -10,15 +10,11 @@ declare global {
     ): boolean;
     eval(code: string): unknown;
     __shellBroSiteStyles?: {
-      apply(rules: SiteRuleInput[], homeOrigin: string): void;
+      apply(css: string): void;
       clear(): void;
     };
     __shellBroMobileScreen?: {
-      apply(
-        rules: SiteRuleInput[],
-        globalAgent: string,
-        homeOrigin: string,
-      ): void;
+      apply(homeOrigin: string): void;
     };
     __shellBrowserLinkHandler?: boolean;
     __shellBrowserOpenMode?: OpenMode;

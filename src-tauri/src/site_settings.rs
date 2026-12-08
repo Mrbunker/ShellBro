@@ -2,7 +2,6 @@ use crate::browser_state::BrowserState;
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
-const MARKER: &str = "/*shell-bro-site-settings*/";
 const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/site-css.js"));
 const MOBILE_SCREEN: &str = include_str!(concat!(env!("OUT_DIR"), "/mobile-screen.js"));
 fn enabled() -> bool {
@@ -22,6 +21,8 @@ pub struct Rule {
     pub domain: String,
     #[serde(default)]
     pub css: String,
+    #[serde(default)]
+    pub inherit_css: bool,
     #[serde(default)]
     pub ua: String,
     #[serde(default)]
@@ -73,7 +74,11 @@ impl Rule {
         Ok(self)
     }
 }
-pub fn matching<'a>(rules: &'a [Rule], url: &tauri::Url) -> Option<&'a Rule> {
+fn matching<'a>(
+    rules: &'a [Rule],
+    url: &tauri::Url,
+    applies: impl Fn(&Rule) -> bool,
+) -> Option<&'a Rule> {
     if !matches!(url.scheme(), "http" | "https") {
         return None;
     }
@@ -82,13 +87,14 @@ pub fn matching<'a>(rules: &'a [Rule], url: &tauri::Url) -> Option<&'a Rule> {
         .iter()
         .filter(|rule| {
             rule.enabled
+                && applies(rule)
                 && (host == rule.domain
                     || (rule.include_subdomains && host.ends_with(&format!(".{}", rule.domain))))
         })
         .max_by_key(|rule| rule.domain.len())
 }
 pub fn custom_agent<'a>(rules: &'a [Rule], url: &tauri::Url) -> Option<&'a str> {
-    let rule = matching(rules, url)?;
+    let rule = matching(rules, url, |_| true)?;
     match rule.ua_mode() {
         UaMode::Inherit => None,
         UaMode::Desktop => Some(crate::user_agent::DESKTOP_SAFARI),
@@ -117,30 +123,64 @@ pub fn agent_for_url(
     }
     crate::user_agent::agent(config).map(str::to_owned)
 }
-pub fn script(app: &tauri::AppHandle) -> String {
-    let origin = app
-        .config()
-        .build
-        .dev_url
-        .as_ref()
-        .map(|url| url.origin().ascii_serialization())
-        .unwrap_or_default();
+fn dev_origin(app: &tauri::AppHandle) -> String {
+    if tauri::is_dev() {
+        if let Some(url) = &app.config().build.dev_url {
+            return url.origin().ascii_serialization();
+        }
+    }
+    String::new()
+}
+pub fn initialization_script(app: &tauri::AppHandle) -> String {
     format!(
-        "{MARKER}{MOBILE_SCREEN}\n{SCRIPT}\nwindow.__shellBroMobileScreen.apply({0},{2},{1});\nwindow.__shellBroSiteStyles.apply({0},{1});",
-        serde_json::to_string(&rules(app)).unwrap(),
-        serde_json::to_string(&origin).unwrap(),
-        serde_json::to_string(&crate::user_agent::agent(&crate::user_agent::load(app))).unwrap()
+        "{MOBILE_SCREEN}\n{SCRIPT}\nwindow.__shellBroMobileScreen.apply({});",
+        serde_json::to_string(&dev_origin(app)).unwrap()
     )
 }
-#[cfg(target_os = "macos")]
-pub fn apply_loaded(app: &tauri::AppHandle, url: &tauri::Url) -> Result<(), String> {
-    let Some(view) = app.get_webview("browser") else {
+fn page_style_script(rules: &[Rule], url: &tauri::Url, dev_origin: &str) -> String {
+    let css = matching(rules, url, |rule| !rule.inherit_css)
+        .map(|rule| rule.css.as_str())
+        .unwrap_or_default();
+    // Evaluation can be queued while the view navigates. Check the active
+    // document before handing its stylesheet to the page.
+    format!(
+        "if (location.origin === {origin} && !({origin} === {dev} && (location.pathname === '/start.html' || location.pathname === '/history.html'))) {{ window.__shellBroMobileScreen.apply({dev}); window.__shellBroSiteStyles.apply({css}); }}",
+        origin = serde_json::to_string(&url.origin().ascii_serialization()).unwrap(),
+        dev = serde_json::to_string(dev_origin).unwrap(),
+        css = serde_json::to_string(css).unwrap(),
+    )
+}
+pub fn apply_page_styles(
+    app: &tauri::AppHandle,
+    view: &tauri::Webview,
+    url: &tauri::Url,
+) -> Result<(), String> {
+    if !matches!(url.scheme(), "http" | "https")
+        || crate::browser::is_home(app, url)
+        || crate::browser::is_history(app, url)
+    {
         return Ok(());
-    };
-    view.eval(script(app)).map_err(|error| error.to_string())?;
+    }
+    view.eval(page_style_script(&rules(app), url, &dev_origin(app)))
+        .map_err(|error| error.to_string())
+}
+#[cfg(target_os = "macos")]
+pub fn apply_loaded_agent(
+    app: &tauri::AppHandle,
+    view: &tauri::Webview,
+    url: &tauri::Url,
+) -> Result<(), String> {
     let value = agent_for_url(app, &crate::user_agent::load(app), url);
+    let target = url.to_string();
     view.with_webview(move |platform| unsafe {
         let page: &objc2_web_kit::WKWebView = &*platform.inner().cast();
+        if page
+            .URL()
+            .and_then(|url| url.absoluteString())
+            .is_none_or(|url| url.to_string() != target)
+        {
+            return;
+        }
         let previous = page.customUserAgent().map(|value| value.to_string());
         if previous != value {
             page.setCustomUserAgent(
@@ -189,11 +229,12 @@ pub async fn refresh_current(app: &tauri::AppHandle) -> Result<(), String> {
     let Some(view) = app.get_webview("browser") else {
         return Ok(());
     };
-    #[cfg(target_os = "macos")]
-    crate::native_scripts::replace(&view, MARKER, script(app), true)?;
     let url = view.url().map_err(|error| error.to_string())?;
     #[cfg(target_os = "macos")]
-    apply_loaded(app, &url)?;
+    {
+        apply_page_styles(app, &view, &url)?;
+        apply_loaded_agent(app, &view, &url)?;
+    }
     #[cfg(not(target_os = "macos"))]
     crate::user_agent::recreate_at(app, url).await?;
     Ok(())
@@ -205,6 +246,28 @@ pub async fn get_site_settings(
 ) -> Result<Vec<Rule>, String> {
     crate::require_shell(&webview)?;
     Ok(rules(&app))
+}
+fn upsert_rule(current: &[Rule], rule: &Rule, previous_domain: Option<&str>) -> Vec<Rule> {
+    let index = previous_domain
+        .and_then(|domain| current.iter().position(|item| item.domain == domain))
+        .or_else(|| current.iter().position(|item| item.domain == rule.domain));
+    let mut next: Vec<Rule> = current
+        .iter()
+        .enumerate()
+        .filter_map(|(position, item)| {
+            if Some(position) == index {
+                Some(rule.clone())
+            } else if item.domain == rule.domain || Some(item.domain.as_str()) == previous_domain {
+                None
+            } else {
+                Some(item.clone())
+            }
+        })
+        .collect();
+    if index.is_none() {
+        next.push(rule.clone());
+    }
+    next
 }
 #[tauri::command]
 pub async fn save_site_setting(
@@ -218,12 +281,11 @@ pub async fn save_site_setting(
     {
         let state = app.state::<BrowserState>();
         let mut state = state.0.lock().unwrap();
-        let mut next = state.session.site_settings.clone();
-        if let Some(previous) = previous_domain {
-            next.retain(|item| item.domain != previous);
-        }
-        next.retain(|item| item.domain != rule.domain);
-        next.push(rule.clone());
+        let next = upsert_rule(
+            &state.session.site_settings,
+            &rule,
+            previous_domain.as_deref(),
+        );
         if next.len() > 100 {
             return Err("最多支持 100 个网站设置".into());
         }
@@ -265,11 +327,42 @@ mod tests {
         Rule {
             domain: domain.into(),
             css: "body{color:red}".into(),
+            inherit_css: false,
             ua: "Agent".into(),
             ua_mode: None,
             enabled: true,
             include_subdomains: sub,
         }
+    }
+    #[test]
+    fn updating_rules_keeps_order_and_renaming_removes_duplicates() {
+        let current = vec![
+            rule("a.com", false),
+            rule("b.com", false),
+            rule("c.com", false),
+        ];
+        let mut changed = current[0].clone();
+        changed.enabled = false;
+        let next = upsert_rule(&current, &changed, Some("a.com"));
+        assert_eq!(
+            next.iter()
+                .map(|item| item.domain.as_str())
+                .collect::<Vec<_>>(),
+            vec!["a.com", "b.com", "c.com"]
+        );
+        assert!(!next[0].enabled);
+        changed.domain = "c.com".into();
+        let renamed = upsert_rule(&current, &changed, Some("a.com"));
+        assert_eq!(
+            renamed
+                .iter()
+                .map(|item| item.domain.as_str())
+                .collect::<Vec<_>>(),
+            vec!["c.com", "b.com"]
+        );
+        assert_eq!(upsert_rule(&current, &current[1], None), current);
+        let added = upsert_rule(&current, &rule("d.com", false), None);
+        assert_eq!(added.last().unwrap().domain, "d.com");
     }
     #[test]
     fn normalizes_hosts_and_rejects_invalid_user_agents() {
@@ -319,7 +412,8 @@ mod tests {
         assert_eq!(
             matching(
                 &rules,
-                &tauri::Url::parse("https://www.example.com").unwrap()
+                &tauri::Url::parse("https://www.example.com").unwrap(),
+                |_| true
             )
             .unwrap()
             .domain,
@@ -327,14 +421,16 @@ mod tests {
         );
         assert!(matching(
             &rules,
-            &tauri::Url::parse("https://notexample.com").unwrap()
+            &tauri::Url::parse("https://notexample.com").unwrap(),
+            |_| true
         )
         .is_none());
         rules[1].enabled = false;
         assert_eq!(
             matching(
                 &rules,
-                &tauri::Url::parse("https://www.example.com").unwrap()
+                &tauri::Url::parse("https://www.example.com").unwrap(),
+                |_| true
             )
             .unwrap()
             .domain,
@@ -343,8 +439,42 @@ mod tests {
         rules[0].include_subdomains = false;
         assert!(matching(
             &rules,
-            &tauri::Url::parse("https://www.example.com").unwrap()
+            &tauri::Url::parse("https://www.example.com").unwrap(),
+            |_| true
         )
         .is_none());
+    }
+    #[test]
+    fn page_script_contains_only_effective_css_and_is_bound_to_the_origin() {
+        let mut parent = rule("example.com", true);
+        parent.css = "parent-css".into();
+        let mut child = rule("www.example.com", false);
+        child.inherit_css = true;
+        child.css = "inactive-child-css".into();
+        child.ua = "private-child-agent".into();
+        let mut unrelated = rule("private.example.org", false);
+        unrelated.css = "unrelated-css".into();
+        let mut rules = vec![parent, child, unrelated];
+        let url = tauri::Url::parse("https://www.example.com:8443/page").unwrap();
+        let script = page_style_script(&rules, &url, "");
+        assert!(script.starts_with("if (location.origin === \"https://www.example.com:8443\""));
+        assert!(script.contains("parent-css"));
+        for private in [
+            "inactive-child-css",
+            "private-child-agent",
+            "private.example.org",
+            "unrelated-css",
+        ] {
+            assert!(!script.contains(private));
+        }
+        assert_eq!(custom_agent(&rules, &url), Some("private-child-agent"));
+        rules[0].css = "updated-parent-css".into();
+        assert!(page_style_script(&rules, &url, "").contains("updated-parent-css"));
+        rules[0].enabled = false;
+        assert!(page_style_script(&rules, &url, "").contains("apply(\"\");"));
+        rules[0].enabled = true;
+        rules[1].inherit_css = false;
+        rules[1].css.clear();
+        assert!(page_style_script(&rules, &url, "").contains("apply(\"\");"));
     }
 }

@@ -89,7 +89,7 @@ export async function organizeUserConfiguration(root: string) {
         throw error;
       }
       for (const person of [...data.sessions, ...data.users]) {
-        if (person.avatar) {
+        if (person.avatar && !person.avatar.startsWith("plugin:")) {
           const relative = person.avatar.startsWith(avatarDirectory + path.sep)
             ? path
                 .relative(avatarDirectory, person.avatar)

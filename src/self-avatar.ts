@@ -1,7 +1,7 @@
-import { generatedAvatar } from "./generated-avatar.ts";
+import { solidAvatar } from "./generated-avatar.ts";
 import { configurationStorage } from "./config-store.ts";
 const KEY = "shell-browser.self-avatar";
-export const DEFAULT_SELF_AVATAR = generatedAvatar();
+export const DEFAULT_SELF_AVATAR = solidAvatar();
 const MAX_DATA_LENGTH = 2_000_000;
 
 export function isAvatarDataUrl(value: unknown): value is string {

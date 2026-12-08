@@ -3,7 +3,11 @@ import { createStorage } from "./storage.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateManifest, validateTheme } from "../src/plugins/manifest.ts";
-import { getMessages, messageKey, saveMessages } from "../src/chat-messages.ts";
+import {
+  getConversation,
+  messageKey,
+  saveConversation,
+} from "../src/chat-messages.ts";
 import {
   getPluginSettings,
   savePluginSettings,
@@ -39,6 +43,38 @@ test("plugin API and settings declarations reject unsupported and ambiguous cont
     validateTheme({ renderShell() {}, renderStart() {}, mountShell: true }),
   );
 });
+
+test("styleTheme select options retain manifest labels and opt into swatches explicitly", () => {
+  const field = {
+    key: "styleTheme",
+    type: "select",
+    label: "Paper style",
+    options: [{ value: "paper", label: "Paper" }],
+  } satisfies NonNullable<PluginManifest["settings"]>[number];
+  assert.deepEqual(
+    validateManifest({ ...manifest, settings: [field] }).settings,
+    [field],
+  );
+  const withSwatch = {
+    ...field,
+    options: [{ ...field.options[0], swatch: { light: "#fff", dark: "#111" } }],
+  };
+  assert.deepEqual(
+    validateManifest({ ...manifest, settings: [withSwatch] }).settings,
+    [withSwatch],
+  );
+  assert.throws(() =>
+    validateManifest({
+      ...manifest,
+      settings: [
+        {
+          ...field,
+          options: [{ ...field.options[0], swatch: { light: "#fff" } }],
+        },
+      ],
+    }),
+  );
+});
 test("plugin preferences and messages remain independent across installed themes", () => {
   const previous = globalThis.localStorage;
   const store = new Map();
@@ -52,12 +88,23 @@ test("plugin preferences and messages remain independent across installed themes
     savePluginSettings(manifest, { background: "#faf7f2" });
     assert.equal(getPluginSettings(other).background, "#fff");
     assert.equal(getPluginSettings(manifest).background, "#faf7f2");
-    saveMessages(
-      [{ direction: "incoming", text: "啊", minutesAgo: 1 }],
+    saveConversation(
+      {
+        users: [],
+        sessions: [
+          {
+            name: "会话",
+            messages: [{ direction: "incoming", text: "啊", minutesAgo: 1 }],
+          },
+        ],
+      },
       messageKey(manifest),
     );
-    assert.equal(getMessages([], messageKey(manifest)).length, 1);
-    assert.deepEqual(getMessages([], messageKey(other)), []);
+    assert.equal(getConversation(messageKey(manifest)).sessions.length, 1);
+    assert.deepEqual(getConversation(messageKey(other)), {
+      users: [],
+      sessions: [],
+    });
   } finally {
     globalThis.localStorage = previous;
   }

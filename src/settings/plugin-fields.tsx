@@ -9,6 +9,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { RadioChoices, ThemeSelect } from "../ui.tsx";
+import ThemeColorChoices from "./theme-color-choices.tsx";
 import {
   getPluginSettings,
   savePluginSettings,
@@ -40,6 +41,10 @@ function Field({
     }
   }
   const id = `plugin-${theme.id}-${field.key}`;
+  const options = field.options ?? [];
+  const swatches = options.flatMap(({ value, label, swatch }) =>
+    swatch ? [{ value, label, ...swatch }] : [],
+  );
   return (
     <section className="plugin-field">
       {field.type === "switch" ? (
@@ -61,18 +66,29 @@ function Field({
       )}
       {field.description && <p>{field.description}</p>}
       {field.type === "switch" ? null : field.type === "select" &&
+        swatches.length > 0 &&
+        swatches.length === options.length ? (
+        <ThemeColorChoices
+          id={id}
+          label={field.label}
+          options={swatches}
+          value={String(value)}
+          onChange={change}
+          mode={getPluginSettings(theme).colorMode}
+        />
+      ) : field.type === "select" &&
         ["colorMode", "conversationAlignment"].includes(field.key) ? (
         <RadioChoices
           id={id}
           label={field.label}
-          options={field.options || []}
+          options={options}
           value={String(value)}
           onChange={change}
         />
       ) : field.type === "select" ? (
         <ThemeSelect
           id={id}
-          themes={(field.options || []).map((option) => ({
+          themes={options.map((option) => ({
             id: option.value,
             name: option.label,
           }))}

@@ -38,6 +38,8 @@ const menuActions: [BrowserAction, string, string][] = [
   ["forward", "前进下一页", "⌘]"],
   ["reload", "刷新页面", "⌘R"],
   ["force-reload", "强制刷新", "⇧⌘R"],
+  ["ua-desktop", "使用桌面端 UA", ""],
+  ["ua-mobile", "使用移动端 UA", ""],
   ["focus-address", "聚焦地址栏", "⌘L"],
   ["find", "搜索当前页面", "⌘F"],
   ["find-next", "查找下一个", "⌘G"],

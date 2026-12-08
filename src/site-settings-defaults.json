@@ -1,17 +1,41 @@
 [
   {
     "domain": "xiaohongshu.com",
-    "css": "/* 示例：隐藏小红书的发现入口 */\na#link-guide[href=\"/explore\"] {\n  visibility: hidden !important;\n}",
     "ua": "",
     "uaMode": "inherit",
+    "css": "/* 示例：隐藏小红书的发现入口 */\na#link-guide[href=\"/explore\"] {\n  visibility: hidden !important;\n}",
+    "enabled": true,
+    "includeSubdomains": true
+  },
+  {
+    "domain": "discord.com",
+    "ua": "",
+    "uaMode": "mobile",
+    "css": "",
     "enabled": true,
     "includeSubdomains": true
   },
   {
     "domain": "x.com",
-    "css": "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}\n\n/* 移动端固定顶栏不占文档空间，为动态列表预留高度 */\nbody:has([data-testid=\"TopNavBar\"]) [data-testid=\"primaryColumn\"] {\n  padding-top: 53px !important;\n}\nbody:has([data-testid=\"TopNavBar\"] [role=\"tablist\"]) [data-testid=\"primaryColumn\"] {\n  padding-top: 107px !important;\n}",
     "ua": "",
-    "uaMode": "inherit",
+    "uaMode": "mobile",
+    "css": "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}\n\n/* 移动端固定顶栏不占文档空间，为动态列表预留高度 */\nbody:has([data-testid=\"TopNavBar\"]) [data-testid=\"primaryColumn\"] {\n  padding-top: 53px !important;\n}\nbody:has([data-testid=\"TopNavBar\"] [role=\"tablist\"]) [data-testid=\"primaryColumn\"] {\n  padding-top: 107px !important;\n}",
+    "enabled": true,
+    "includeSubdomains": true
+  },
+  {
+    "domain": "www.xueqiu.com",
+    "ua": "",
+    "uaMode": "mobile",
+    "css": "",
+    "enabled": true,
+    "includeSubdomains": true
+  },
+  {
+    "domain": "futunn.com",
+    "ua": "",
+    "uaMode": "mobile",
+    "css": "/* 富途移动页：隐藏顶部品牌 logo 和打开 App 浮层 */\nbody.mobile #header .hk-cs-logo[aria-label=\"futuhklogo\"],\nbody.mobile #hk-cs-openappbtn {\n  display: none !important;\n}",
     "enabled": true,
     "includeSubdomains": true
   }

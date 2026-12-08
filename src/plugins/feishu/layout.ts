@@ -1,9 +1,10 @@
+import defaults from "./default-settings.ts";
 import { configurationStorage } from "../../config-store.ts";
 import type { ThemeContext } from "../../types.ts";
 import { feishuIcon } from "./icons.ts";
 export const panelDefinitions = {
   sidebar: { min: 120, max: 320, width: 160, compact: 68, label: "侧边栏" },
-  groups: { min: 140, max: 280, width: 144, compact: 48, label: "消息分组栏" },
+  groups: { min: 120, max: 280, width: 144, compact: 48, label: "消息分组栏" },
   contacts: {
     min: 288,
     max: 480,
@@ -99,15 +100,7 @@ export function mountFeishuShell({
   try {
     saved = JSON.parse(configurationStorage.getItem(key) || "null");
   } catch {}
-  const layout = migrateLayout(saved);
-  if (!saved) {
-    const dark =
-      getComputedStyle(shell).colorScheme === "dark" ||
-      (getComputedStyle(shell).colorScheme.includes("light dark") &&
-        matchMedia("(prefers-color-scheme: dark)").matches);
-    layout.sidebar.collapsed = true;
-    layout.groups.collapsed = !dark;
-  }
+  const layout = migrateLayout(saved ?? defaults.layout);
   const save = () =>
     configurationStorage.setItem(
       key,
@@ -239,5 +232,7 @@ export function mountFeishuShell({
   const observer = new ResizeObserver(apply);
   observer.observe(shell);
   apply();
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+  };
 }

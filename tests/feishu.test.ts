@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { themeColors } from "../src/plugins/feishu/theme-colors.ts";
 import { appearance } from "../src/plugins/feishu/appearance.ts";
 import {
   normalizeLayout,
@@ -8,6 +9,23 @@ import {
 } from "../src/plugins/feishu/layout.ts";
 import { validateManifest } from "../src/plugins/manifest.ts";
 import { feishuSettings } from "../src/plugins/feishu/settings.ts";
+import { readFileSync } from "node:fs";
+
+test("Feishu pinned avatars fit five columns, wrap, and hard-clip labels", () => {
+  const css = readFileSync(
+    new URL("../src/plugins/feishu/theme.css", import.meta.url),
+    "utf8",
+  );
+  const listRule = css.match(/\.fs-pinned-list \{([^}]*)\}/)?.[1] ?? "";
+  const itemRule = css.match(/\.fs-pinned-person \{([^}]*)\}/)?.[1] ?? "";
+  const labelRule = css.match(/\.fs-pinned-copy > span \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(listRule, /display: grid/);
+  assert.match(listRule, /repeat\(auto-fill, minmax\(48px, 1fr\)\)/);
+  assert.match(listRule, /overflow: hidden/);
+  assert.match(itemRule, /min-width: 0/);
+  assert.match(labelRule, /overflow: hidden/);
+  assert.doesNotMatch(labelRule, /text-overflow/);
+});
 
 test("Feishu layout keeps saved widths while fitting a narrow window and collapsed panels", () => {
   const layout = normalizeLayout({
@@ -42,21 +60,53 @@ test("Feishu contacts stay at least 288px and discard saved collapsed state", ()
   assert.equal(fitLayout(layout, 600).contacts, 288);
   assert.equal(fitLayout(layout, 1440).contacts, 400);
 });
-test("Feishu colors follow host mode and isolate light and dark overrides without injecting CSS", () => {
+test("Feishu preset themes replace manual colors and preserve light, dark and host modes", () => {
   assert.match(appearance({}), /color-scheme:inherit/);
-  const value = appearance({
-    colorMode: "dark",
-    accentColor: "#123abc",
-    colors: {
-      light: { panel: "#fefefe" },
-      dark: { panel: "#232323", sidebar: "red;display:none" },
-    },
-  });
-  assert.match(value, /color-scheme:dark/);
-  assert.match(value, /--fs-accent:#123abc/);
-  assert.match(value, /--fs-panel:light-dark\(#fefefe, #232323\)/);
-  assert.ok(!value.includes("display:none"));
-  assert.doesNotThrow(() => appearance({ colors: { light: null } }));
+  assert.equal(
+    feishuSettings.some((field) => field.key === "sendMode"),
+    false,
+  );
+  assert.deepEqual(
+    themeColors.map((theme) => theme.label),
+    ["天际", "晴空", "苍穹", "湖光", "曜石"],
+  );
+  assert.equal(
+    feishuSettings.some((field) =>
+      ["accentColor", "colors"].includes(field.key),
+    ),
+    false,
+  );
+  assert.deepEqual(
+    feishuSettings.find((field) => field.key === "styleTheme")!.options,
+    themeColors.map(({ value, label, light, dark }) => ({
+      value,
+      label,
+      swatch: { light, dark },
+    })),
+  );
+  for (const theme of themeColors) {
+    const value = appearance({
+      styleTheme: theme.value,
+      colorMode: "dark",
+      accentColor: "#123abc",
+      colors: { light: { panel: "#123abc" } },
+    });
+    assert.match(value, /color-scheme:dark/);
+    assert.ok(
+      value.includes(
+        `--fs-groups:light-dark(${theme.lightGroups}, ${theme.darkGroups})`,
+      ),
+    );
+    assert.ok(
+      value.includes(`--fs-sidebar-background-light:${theme.lightSidebar}`),
+    );
+    assert.ok(
+      value.includes(`--fs-sidebar-background-dark:${theme.darkSidebar}`),
+    );
+    assert.ok(!value.includes("#123abc"));
+  }
+  assert.equal(appearance({ styleTheme: "red;display:none" }), appearance({}));
+  assert.match(appearance({ colorMode: "light" }), /color-scheme:light/);
   assert.doesNotThrow(() =>
     validateManifest({
       apiVersion: 1,

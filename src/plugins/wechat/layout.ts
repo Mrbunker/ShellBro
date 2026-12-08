@@ -1,7 +1,5 @@
 import type { ThemeMountContext } from "../../types.ts";
 import { requireElement } from "../../dom.ts";
-import { shuffleContactNodes } from "./contact-order.ts";
-import { startBackgroundRefresh } from "../../host/background-refresh.ts";
 import { loadPreferences, savePreferences } from "../../preferences.ts";
 
 export function mountWechatShell({
@@ -115,9 +113,5 @@ export function mountWechatShell({
     },
     { signal },
   );
-  shuffleContactNodes(root);
-  return startBackgroundRefresh(() => {
-    if (!document.body.classList.contains("resizing"))
-      shuffleContactNodes(root);
-  }, signal);
+  return () => {};
 }

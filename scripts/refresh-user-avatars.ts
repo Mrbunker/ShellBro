@@ -59,7 +59,6 @@ export async function refreshUserAvatars(root: string, archive: string) {
         contact.isGroup ??
         (contact.icon === "group" ||
           contact.icon === "group-avatar" ||
-          contact.members !== undefined ||
           oldGroup);
       if (!group || (!oldGroup && contact.avatar)) continue;
       const numbered = relative.match(/^fs-group-([1-4])\./);

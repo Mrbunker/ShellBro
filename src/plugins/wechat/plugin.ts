@@ -3,6 +3,7 @@ import { generatedAvatar } from "../../generated-avatar.ts";
 import type { Contact, ThemeContext } from "../../types.ts";
 import {
   displayMessages,
+  validateConversation,
   isGroupSession,
   resolveMessageSender,
 } from "../../chat-messages.ts";
@@ -10,7 +11,7 @@ import type { ThemeDefinition } from "../../types.ts";
 import data from "./data.ts";
 import "./theme.css";
 import referenceIcons from "./reference-icons.ts";
-import { retainContactOrder } from "./contact-order.ts";
+import { mountContactRefresh, timedContacts } from "../contact-order.ts";
 import { mountWechatShell } from "./layout.ts";
 import { sidebarIcon } from "./sidebar-icons.ts";
 
@@ -42,18 +43,24 @@ function referenceIcon(sdk: ThemeContext["sdk"], name: string) {
     : sdk.icon(name);
 }
 
-function renderContacts(sdk: ThemeContext["sdk"], contacts: Contact[]) {
-  const { escapeHtml: esc, minutesAgo, timeMarkup } = sdk;
-  return contacts
+function renderContacts(context: ThemeContext, root?: HTMLElement) {
+  const { sdk } = context;
+  const { escapeHtml: esc, timeMarkup } = sdk;
+  return timedContacts(context, root)
     .map(
       (
         contact,
       ) => `<div class="wc-contact ${contact.pinned ? "pinned" : ""} ${contact.active ? "selected" : ""}" data-contact-id="${esc(contact.id)}" role="button" tabindex="0" aria-pressed="${contact.active === true}">
     <div class="contact-avatar">${avatar(contact.icon ? `${contact.icon}.svg` : contact.avatar, esc, sdk.avatar, undefined, contact.name)}</div>
-    <div class="contact-copy"><div class="contact-heading"><span>${esc(contact.name)}</span>${timeMarkup(minutesAgo(contact.minutesAgo), "", true)}</div><div class="contact-preview"><span>${esc(contact.preview)}</span></div></div>
+    <div class="contact-copy"><div class="contact-heading"><span>${esc(contact.name)}</span>${timeMarkup(contact.timestamp, "", true)}</div><div class="contact-preview"><span>${esc(contact.preview)}</span></div></div>
   </div>`,
     )
     .join("");
+}
+
+function updateContactList(root: HTMLElement, context: ThemeContext) {
+  const list = root.querySelector(".wc-contact-list");
+  if (list) list.innerHTML = renderContacts(context, root);
 }
 
 function currentContact(
@@ -65,6 +72,8 @@ function currentContact(
   );
 }
 
+const defaults = validateConversation(data);
+
 export default {
   apiVersion: 1,
   version: "1.0.0",
@@ -72,37 +81,34 @@ export default {
   styles: [],
   features: ["avatar", "messages"],
   settings: [],
-  defaultMessages: data.messages,
-  defaultContacts: data.contacts,
+  defaultConversation: defaults,
+  asset: (file: string) =>
+    file.startsWith("avatars/")
+      ? `/theme-avatars/wechat/${file.slice("avatars/".length)}`
+      : `/${file}`,
   id: "wechat",
   name: "微信",
   data,
   mountShell(options) {
     const cleanupAvatars = mountAvatarFallbacks(options.root);
     const cleanupLayout = mountWechatShell(options);
+    const cleanupRefresh = mountContactRefresh(options, updateContactList);
     return () => {
       cleanupAvatars();
       cleanupLayout();
+      cleanupRefresh();
     };
   },
   mountStart({ root }) {
     return mountAvatarFallbacks(root);
   },
   onMessagesChanged({ root, context }) {
-    const list = root.querySelector(".wc-contact-list");
-    if (list) {
-      const displayedIds = [
-        ...list.querySelectorAll<HTMLElement>("[data-contact-id]"),
-      ].map((contact) => contact.dataset.contactId!);
-      list.innerHTML = renderContacts(
-        context.sdk,
-        retainContactOrder(context.contacts, displayedIds),
-      );
-    }
+    updateContactList(root, context);
     const heading = root.querySelector(".wc-header h1");
     if (heading) heading.textContent = currentContact(context.contacts).name;
   },
-  renderShell({ sdk, contacts, avatar: selfAvatar }) {
+  renderShell(context) {
+    const { sdk, contacts, avatar: selfAvatar } = context;
     const { addressForm, escapeHtml: esc } = sdk;
     const icon = (name: string) => referenceIcon(sdk, name);
     const current = currentContact(contacts);
@@ -115,7 +121,7 @@ export default {
       </aside>
       <aside class="wc-contacts">
         <div class="wc-search" data-tauri-drag-region><div>${icon("search")}<span>搜索</span></div>${icon("plus")}</div>
-        <div class="wc-contact-list">${renderContacts(sdk, contacts)}</div>
+        <div class="wc-contact-list">${renderContacts(context)}</div>
       </aside>
       <div id="contact-splitter" role="separator" aria-label="会话列表宽度" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="420" tabindex="0"></div>
       <main class="wc-chat">

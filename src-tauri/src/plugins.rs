@@ -246,13 +246,8 @@ pub async fn list_plugins(
     webview: Webview,
 ) -> Result<Vec<InstalledPlugin>, String> {
     if !matches!(webview.label(), "shell" | "settings") {
-        let shell = app.get_webview("shell").ok_or("外壳尚未就绪")?;
         let url = webview.url().map_err(|e| e.to_string())?;
-        let local = shell.url().map_err(|e| e.to_string())?;
-        if webview.label() != "browser"
-            || url.origin() != local.origin()
-            || !url.path().ends_with("/start.html")
-        {
+        if webview.label() != "browser" || !crate::browser::is_home(&app, &url) {
             return Err("Only local app pages can read plugins".into());
         }
     }

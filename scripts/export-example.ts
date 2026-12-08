@@ -19,7 +19,7 @@ await mkdir(path.dirname(outDir), { recursive: true });
 // Existing exports stay intact; choose a new output directory to rebuild.
 await mkdir(outDir);
 await writeFile(path.join(outDir, "theme.mjs"), result.outputFiles[0].text);
-for (const name of ["plugin.json", "theme.css"]) {
+for (const name of ["plugin.json", "theme.css", "README.md"]) {
   await cp(path.join(source, name), path.join(outDir, name));
 }
 console.log(`已导出插件示例：${outDir}`);

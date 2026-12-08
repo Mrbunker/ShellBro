@@ -597,3 +597,41 @@ body.resizing * {
 .bookmark-heading-actions > button {
   flex-shrink: 0;
 }
+.theme-color-choices {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 5px;
+}
+.theme-color-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 56px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.theme-color-choices .theme-color-radio {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch-light);
+  box-shadow: none;
+}
+.theme-color-choices[data-color-mode="dark"] .theme-color-radio,
+:root[data-color-scheme="dark"]
+  .theme-color-choices[data-color-mode="system"]
+  .theme-color-radio {
+  background: var(--swatch-dark);
+}
+.theme-color-choices .theme-color-radio[aria-checked="true"] {
+  outline: 3px solid light-dark(#1456f0, #4c88ff);
+  outline-offset: 3px;
+}
+.theme-color-choices .theme-color-radio:focus-visible {
+  outline: 3px solid light-dark(#1456f0, #4c88ff);
+  outline-offset: 3px;
+}

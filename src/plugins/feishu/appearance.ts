@@ -1,3 +1,4 @@
+import { getThemeColor } from "./theme-colors.ts";
 export const palettes = {
   light: {
     accent: "#3370ff",
@@ -41,33 +42,46 @@ export const palettes = {
   },
 };
 export type ColorName = keyof typeof palettes.light;
+export function colorMode(settings: Record<string, unknown>) {
+  return settings.colorMode === "light" || settings.colorMode === "dark"
+    ? settings.colorMode
+    : "system";
+}
 export function appearance(settings: Record<string, unknown>) {
-  const mode =
-    settings.colorMode === "light" || settings.colorMode === "dark"
-      ? settings.colorMode
-      : "system";
-  const colors =
-    settings.colors && typeof settings.colors === "object"
-      ? (settings.colors as Record<string, Record<string, unknown>>)
-      : {};
-  const valid = (value: unknown): value is string =>
-    typeof value === "string" &&
-    /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(value);
-  const variables = Object.keys(palettes.light)
-    .map((key) => {
-      const name = key as ColorName;
-      const light = valid(colors.light?.[name])
-        ? colors.light[name]
-        : palettes.light[name];
-      const dark = valid(colors.dark?.[name])
-        ? colors.dark[name]
-        : palettes.dark[name];
-      const value =
-        name === "accent" && valid(settings.accentColor)
-          ? settings.accentColor
-          : `light-dark(${light}, ${dark})`;
-      return `--fs-${name}:${value}`;
-    })
-    .join(";");
-  return `color-scheme:${mode === "system" ? "inherit" : mode};${variables}`;
+  const mode = colorMode(settings);
+  const theme = getThemeColor(settings.styleTheme);
+  const light = {
+    ...palettes.light,
+    sidebar: theme.lightBase,
+    background: theme.lightBase,
+    groups: theme.lightGroups,
+    circleButton: theme.strong ? "rgba(255,255,255,0.15)" : "#fafafb",
+    circleIcon: theme.strong ? "#ffffff" : "#4d5157",
+    hover: theme.strong ? "rgba(255,255,255,0.12)" : palettes.light.hover,
+    pressed: theme.strong ? "rgba(255,255,255,0.2)" : palettes.light.pressed,
+  };
+  const dark = {
+    ...palettes.dark,
+    sidebar: theme.darkBase,
+    background: theme.darkBase,
+    groups: theme.darkGroups,
+    circleButton: "rgba(255,255,255,0.08)",
+    circleIcon: "#afb1b6",
+    hover: "rgba(255,255,255,0.08)",
+    pressed: "rgba(255,255,255,0.12)",
+  };
+  const variables = Object.keys(palettes.light).map((key) => {
+    const name = key as ColorName;
+    return `--fs-${name}:light-dark(${light[name]}, ${dark[name]})`;
+  });
+  variables.push(
+    `--fs-sidebar-background-light:${theme.lightSidebar}`,
+    `--fs-sidebar-background-dark:${theme.darkSidebar}`,
+    `--fs-navText:light-dark(${theme.strong ? "#ffffff" : "#6b7078"}, #c7c9ce)`,
+    `--fs-navIcon:light-dark(${theme.strong ? "rgba(255,255,255,0.8)" : "#909295"}, #b1b4bb)`,
+    `--fs-navSelectedBackground:light-dark(#ffffff, #2d2d2d)`,
+    `--fs-navSelectedText:light-dark(${palettes.light.text}, ${palettes.dark.text})`,
+    `--fs-navSelectedIcon:light-dark(${palettes.light.accent}, ${palettes.dark.accent})`,
+  );
+  return `color-scheme:${mode === "system" ? "inherit" : mode};${variables.join(";")}`;
 }

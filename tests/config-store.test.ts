@@ -143,8 +143,29 @@ test("native configuration migrates once, persists in order, reloads external ed
     rejectWrite = true;
     configurationStorage.setItem("shell-browser.appearance", "dark");
     await assert.rejects(flushConfiguration(), /disk full/);
+    assert.equal(
+      configurationStorage.getItem("shell-browser.appearance"),
+      null,
+    );
+    const appearance = "shell-browser.appearance";
+    disk[appearance] = "system";
+    await reloadConfiguration();
+    configurationStorage.setItem(appearance, "dark");
+    configurationStorage.setItem(appearance, "light");
+    await assert.rejects(flushConfiguration(), /disk full/);
+    assert.equal(configurationStorage.getItem(appearance), "system");
+    assert.equal(disk[appearance], "system");
     rejectWrite = false;
-    configurationStorage.setItem("shell-browser.appearance", "light");
+    configurationStorage.setItem(appearance, "dark");
+    await flushConfiguration();
+    assert.equal(disk[appearance], "dark");
+    rejectWrite = true;
+    configurationStorage.removeItem(appearance);
+    configurationStorage.setItem(appearance, "light");
+    await assert.rejects(flushConfiguration(), /disk full/);
+    assert.equal(configurationStorage.getItem(appearance), "dark");
+    rejectWrite = false;
+    configurationStorage.setItem(appearance, "light");
     await flushConfiguration();
     assert.equal(disk["shell-browser.appearance"], "light");
   } finally {

@@ -1,4 +1,3 @@
-import type { SiteRuleInput } from "../types.ts";
 (() => {
   if (window.__shellBroSiteStyles) return;
   let sheet: CSSStyleSheet | undefined,
@@ -14,24 +13,7 @@ import type { SiteRuleInput } from "../types.ts";
     element = undefined;
     applied = "";
   }
-  function apply(rules: SiteRuleInput[], homeOrigin: string) {
-    const internal =
-      location.protocol === "tauri:" ||
-      location.hostname === "tauri.localhost" ||
-      (location.origin === homeOrigin &&
-        ["/start.html", "/history.html"].includes(location.pathname));
-    const host = location.hostname.toLowerCase().replace(/\.$/, "");
-    const rule = internal
-      ? null
-      : rules
-          .filter(
-            (rule) =>
-              rule.enabled &&
-              (host === rule.domain ||
-                (rule.includeSubdomains && host.endsWith(`.${rule.domain}`))),
-          )
-          .sort((a, b) => b.domain.length - a.domain.length)[0];
-    const css = rule?.css || "";
+  function apply(css: string) {
     if (
       css === applied &&
       (!css ||
@@ -50,9 +32,11 @@ import type { SiteRuleInput } from "../types.ts";
       sheet.replaceSync(css);
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     } else {
+      const parent = document.head || document.documentElement;
+      if (!parent) return;
       element = document.createElement("style");
       element.textContent = css;
-      (document.head || document.documentElement).append(element);
+      parent.append(element);
     }
     applied = css;
   }

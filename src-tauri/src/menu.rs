@@ -161,6 +161,8 @@ pub fn dispatch(app: &tauri::AppHandle, id: &str) {
         "bookmark-add",
         "bookmarks",
         "bookmarks-manage",
+        "ua-desktop",
+        "ua-mobile",
         "focus-address",
         "find",
         "find-next",
@@ -226,6 +228,11 @@ pub async fn show_browser_menu(
             &item(&app, "forward").map_err(|e| e.to_string())?,
             &item(&app, "reload").map_err(|e| e.to_string())?,
             &item(&app, "force-reload").map_err(|e| e.to_string())?,
+            &PredefinedMenuItem::separator(&app).map_err(|e| e.to_string())?,
+            &MenuItem::with_id(&app, "ua-desktop", "使用桌面端 UA", true, None::<&str>)
+                .map_err(|e| e.to_string())?,
+            &MenuItem::with_id(&app, "ua-mobile", "使用移动端 UA", true, None::<&str>)
+                .map_err(|e| e.to_string())?,
             &PredefinedMenuItem::separator(&app).map_err(|e| e.to_string())?,
             &item(&app, "focus-address").map_err(|e| e.to_string())?,
             &item(&app, "find").map_err(|e| e.to_string())?,

@@ -184,12 +184,25 @@ export default function SiteSettings({
             onModeChange={(uaMode) => setDraft({ ...draft!, uaMode })}
             onCustomChange={(ua) => setDraft({ ...draft!, ua })}
           />
+          <label className="settings-toggle">
+            <span>继承父域名的 CSS</span>
+            <Switch
+              aria-label="继承父域名的 CSS"
+              checked={draft.inheritCss === true}
+              onCheckedChange={(inheritCss) =>
+                setDraft({ ...draft!, inheritCss })
+              }
+            >
+              <SwitchThumb />
+            </Switch>
+          </label>
           <label>
             自定义 CSS
             <Textarea
               aria-label="自定义 CSS"
               className="site-css"
               value={draft.css}
+              disabled={draft.inheritCss === true}
               onValueChange={(css) => setDraft({ ...draft!, css })}
               spellCheck={false}
             />
@@ -221,7 +234,11 @@ export default function SiteSettings({
                   {[
                     item.includeSubdomains ? "包含子域名" : "仅此域名",
                     `${UA_LABELS[siteUaMode(item)]} UA`,
-                    item.css ? "自定义 CSS" : "无自定义 CSS",
+                    item.inheritCss
+                      ? "继承父域名 CSS"
+                      : item.css
+                        ? "自定义 CSS"
+                        : "无自定义 CSS",
                   ].join(" · ")}
                 </small>
               </div>

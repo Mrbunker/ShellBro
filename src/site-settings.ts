@@ -2,14 +2,20 @@ import type { SiteRule, SiteRuleInput } from "./types.ts";
 import {
   normalizeSiteRule,
   readSiteRules,
+  resolveSiteCss,
   savePreviewSiteRule,
   removePreviewSiteRule,
 } from "./site-rules.ts";
 export { readSiteRules } from "./site-rules.ts";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import styleScript from "./host/site-css.ts?raw";
-export function siteStyleScript(rules: SiteRule[], origin: string) {
-  return `${styleScript}\nwindow.__shellBroSiteStyles.apply(${JSON.stringify(rules)},${JSON.stringify(origin)});`;
+export function siteStyleScript(
+  rules: SiteRule[],
+  url: URL,
+  homeOrigin: string,
+) {
+  const css = resolveSiteCss(rules, url, homeOrigin);
+  return `${styleScript}\nif (location.href === ${JSON.stringify(url.href)}) window.__shellBroSiteStyles.apply(${JSON.stringify(css)});`;
 }
 export function createSiteSettingsService() {
   return {
