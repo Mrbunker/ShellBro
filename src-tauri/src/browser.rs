@@ -7,7 +7,7 @@ use tauri::{Emitter, LogicalPosition, LogicalSize, Manager};
 pub struct BrowserVisibility(pub AtomicBool);
 
 pub fn require_shell(webview: &tauri::Webview) -> Result<(), String> {
-    if webview.label() == "shell" {
+    if matches!(webview.label(), "shell" | "settings") {
         Ok(())
     } else {
         Err("Only the local shell can control the browser".into())
@@ -29,8 +29,26 @@ pub fn is_home(app: &tauri::AppHandle, url: &tauri::Url) -> bool {
             .as_ref()
             .is_some_and(|local| local.origin() == url.origin())
 }
+fn is_history_url(url: &tauri::Url, dev_url: Option<&tauri::Url>) -> bool {
+    if url.path() != "/history.html" {
+        return false;
+    }
+    (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
+        || (matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost"))
+        || dev_url.is_some_and(|local| local.origin() == url.origin())
+}
+pub fn is_history(app: &tauri::AppHandle, url: &tauri::Url) -> bool {
+    is_history_url(
+        url,
+        if cfg!(debug_assertions) {
+            app.config().build.dev_url.as_ref()
+        } else {
+            None
+        },
+    )
+}
 fn record_visit(app: &tauri::AppHandle, url: &tauri::Url, title: String) {
-    if !matches!(url.scheme(), "http" | "https") || is_home(app, url) {
+    if !matches!(url.scheme(), "http" | "https") || is_home(app, url) || is_history(app, url) {
         return;
     }
     let state = app.state::<BrowserState>();
@@ -308,6 +326,13 @@ pub async fn set_open_mode(
     mode: OpenMode,
 ) -> Result<(), String> {
     require_shell(&webview)?;
+    crate::config_store::update_general(
+        &app,
+        &[(
+            "openMode",
+            serde_json::to_value(mode).map_err(|e| e.to_string())?,
+        )],
+    )?;
     let state = app.state::<BrowserState>();
     let mut state = state.0.lock().unwrap();
     state.session.open_mode = mode;
@@ -320,7 +345,12 @@ pub async fn get_history(
     app: tauri::AppHandle,
     webview: tauri::Webview,
 ) -> Result<Vec<Visit>, String> {
-    require_shell(&webview)?;
+    if webview.label() != "shell"
+        && (webview.label() != "browser"
+            || !is_history(&app, &webview.url().map_err(|e| e.to_string())?))
+    {
+        return Err("Only the local history page can read browsing history".into());
+    }
     Ok(app
         .state::<BrowserState>()
         .0
@@ -367,6 +397,79 @@ pub async fn show_start(
         .map_err(|error| error.to_string())?;
     url.query_pairs_mut().append_pair("theme", &theme);
     navigate_inside(&app, url).await
+}
+
+#[tauri::command]
+pub async fn show_history(app: tauri::AppHandle, webview: tauri::Webview) -> Result<(), String> {
+    require_shell(&webview)?;
+    let url = webview
+        .url()
+        .map_err(|e| e.to_string())?
+        .join("history.html")
+        .map_err(|e| e.to_string())?;
+    navigate_inside(&app, url).await?;
+    if let Some(browser) = app.get_webview("browser") {
+        browser.set_focus().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn history_action(
+    app: tauri::AppHandle,
+    webview: tauri::Webview,
+    action: String,
+) -> Result<(), String> {
+    if webview.label() != "browser" || !is_history(&app, &webview.url().map_err(|e| e.to_string())?)
+    {
+        return Err("Only the local history page can use these controls".into());
+    }
+    if action != "back" {
+        return Err("Unsupported history page action".into());
+    }
+    crate::browser_actions::perform(
+        &app,
+        crate::browser_actions::Request {
+            action,
+            ..Default::default()
+        },
+    )
+    .await
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+    #[test]
+    fn history_access_requires_the_exact_local_page() {
+        let dev = tauri::Url::parse("http://127.0.0.1:1420").unwrap();
+        for address in [
+            "tauri://localhost/history.html",
+            "http://tauri.localhost/history.html",
+            "http://127.0.0.1:1420/history.html",
+        ] {
+            assert!(is_history_url(
+                &tauri::Url::parse(address).unwrap(),
+                Some(&dev)
+            ));
+        }
+        for address in [
+            "https://example.com/history.html",
+            "https://example.com/path/history.html",
+            "http://127.0.0.1:1421/history.html",
+            "http://127.0.0.1:1420/start.html",
+            "tauri://other/history.html",
+        ] {
+            assert!(!is_history_url(
+                &tauri::Url::parse(address).unwrap(),
+                Some(&dev)
+            ));
+        }
+        assert!(!is_history_url(
+            &tauri::Url::parse("http://127.0.0.1:1420/history.html").unwrap(),
+            None
+        ));
+    }
 }
 
 #[tauri::command]

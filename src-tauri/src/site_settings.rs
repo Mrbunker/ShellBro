@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
 const MARKER: &str = "/*shell-bro-site-settings*/";
-const SCRIPT: &str = include_str!("../../src/host/site-css.js");
-const MOBILE_SCREEN: &str = include_str!("mobile-screen.js");
+const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/site-css.js"));
+const MOBILE_SCREEN: &str = include_str!(concat!(env!("OUT_DIR"), "/mobile-screen.js"));
 fn enabled() -> bool {
     true
 }
@@ -110,7 +110,7 @@ pub fn agent_for_url(
     config: &crate::user_agent::Configuration,
     url: &tauri::Url,
 ) -> Option<String> {
-    if !crate::browser::is_home(app, url) {
+    if !crate::browser::is_home(app, url) && !crate::browser::is_history(app, url) {
         if let Some(agent) = custom_agent(&rules(app), url) {
             return Some(agent.to_owned());
         }

@@ -23,11 +23,18 @@ pub async fn perform(app: &tauri::AppHandle, request: Request) -> Result<(), Str
         "close" => {
             if let Some(view) = app.get_webview("browser") {
                 let url = view.url().map_err(|e| e.to_string())?;
+                // The local conversation is part of the main window, not an open tab.
+                if crate::browser::is_home(app, &url) {
+                    if let Some(window) = app.get_window("main") {
+                        window.close().map_err(|e| e.to_string())?;
+                    }
+                    return Ok(());
+                }
                 let state = app.state::<BrowserState>();
                 let mut state = state.0.lock().unwrap();
                 let page = ClosedPage {
                     url: url.to_string(),
-                    home: crate::browser::is_home(app, &url),
+                    home: false,
                     zoom: state.session.zoom,
                 };
                 state.generation += 1;

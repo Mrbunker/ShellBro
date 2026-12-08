@@ -1,17 +1,21 @@
 .minimal-shell {
   height: 100%;
   display: grid;
-  grid-template-rows: 64px minmax(0, 1fr);
-  background: #fff;
-  color: #323232;
+  grid-template-rows: 36px 56px minmax(0, 1fr);
+  background: light-dark(#fff, #1f1f1f);
+  color: light-dark(#323232, #d8d8dc);
+}
+.minimal-shell .minimal-titlebar {
+  height: 36px;
+  background: light-dark(#f7f7f8, #292929);
 }
 .minimal-toolbar {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 14px 16px;
-  background: #f7f7f8;
-  border-bottom: 1px solid #e9e9eb;
+  padding: 8px 16px;
+  background: light-dark(#f7f7f8, #292929);
+  border-bottom: 1px solid light-dark(#e9e9eb, #383838);
 }
 .minimal-toolbar #address-form {
   position: relative;
@@ -21,21 +25,21 @@
 .minimal-toolbar #address {
   height: 36px;
   width: 100%;
-  border: 1px solid #e1e1e4;
+  border: 1px solid light-dark(#e1e1e4, #444446);
   border-radius: 10px;
-  background: #fff;
+  background: light-dark(#fff, #1f1f1f);
   padding: 0 12px;
   font-size: 13px;
-  color: #333;
+  color: light-dark(#333, #dedee2);
   outline: none;
-  box-shadow: 0 1px 2px #00000004;
+  box-shadow: 0 1px 2px light-dark(#00000004, #00000026);
   transition:
     border-color 150ms,
     box-shadow 150ms;
 }
 .minimal-toolbar #address:focus {
-  border-color: #aaa;
-  box-shadow: 0 0 0 2px #00000006;
+  border-color: light-dark(#aaa, #777);
+  box-shadow: 0 0 0 2px light-dark(#00000006, #ffffff12);
 }
 .minimal-settings[data-slot="button"] {
   width: 36px;
@@ -48,14 +52,14 @@
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: #777;
+  color: light-dark(#777, #a5a5a8);
 }
 .minimal-settings:hover {
-  background: #eaeaed;
-  color: #333;
+  background: light-dark(#eaeaed, #38383a);
+  color: light-dark(#333, #dedee2);
 }
 .minimal-settings:active {
-  background: #e1e1e4;
+  background: light-dark(#e1e1e4, #444446);
 }
 .minimal-settings span {
   display: flex;
@@ -65,5 +69,5 @@
   height: 19px;
 }
 body[data-theme="minimal"] {
-  background: #fff;
+  background: light-dark(#fff, #1f1f1f);
 }

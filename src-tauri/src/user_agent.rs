@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use tauri::{Manager, Webview};
+#[cfg(not(target_os = "macos"))]
+use tauri::Manager;
+use tauri::Webview;
 
 pub const DESKTOP_SAFARI: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15";
 pub const MOBILE_SAFARI: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
@@ -21,12 +23,21 @@ pub struct Configuration {
 }
 
 pub fn load(app: &tauri::AppHandle) -> Configuration {
-    app.path()
-        .app_data_dir()
-        .ok()
-        .and_then(|path| std::fs::read(path.join("user-agent.json")).ok())
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+    let config = crate::config_store::general(app).unwrap_or_default();
+    Configuration {
+        mode: config
+            .get("userAgentMode")
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default(),
+        agent: config
+            .get("mobileUserAgent")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned),
+        custom_agent: config
+            .get("customUserAgent")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned),
+    }
 }
 
 pub fn agent(config: &Configuration) -> Option<&str> {
@@ -101,13 +112,24 @@ pub async fn set_browser_ua(
         agent: (mode == Mode::Mobile).then_some(mobile_agent),
         custom_agent,
     };
-    let directory = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
-    std::fs::write(
-        directory.join("user-agent.json"),
-        serde_json::to_vec(&config).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
+    crate::config_store::update_general(
+        &app,
+        &[
+            (
+                "mobileUserAgent",
+                serde_json::to_value(config.agent).map_err(|e| e.to_string())?,
+            ),
+            (
+                "userAgentMode",
+                serde_json::to_value(config.mode).map_err(|e| e.to_string())?,
+            ),
+            (
+                "customUserAgent",
+                serde_json::to_value(config.custom_agent.unwrap_or_default())
+                    .map_err(|e| e.to_string())?,
+            ),
+        ],
+    )?;
     crate::site_settings::refresh_current(&app).await
 }
 

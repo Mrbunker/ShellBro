@@ -21,8 +21,6 @@ pub struct Manifest {
     pub features: Vec<String>,
     #[serde(default)]
     pub settings: Vec<serde_json::Value>,
-    #[serde(default)]
-    pub default_avatar: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -59,17 +57,14 @@ pub fn validate_manifest(manifest: &Manifest, directory: &Path) -> Result<(), St
         || !valid_id(&manifest.id)
         || manifest.name.trim().is_empty()
         || manifest.version.trim().is_empty()
-        || matches!(manifest.id.as_str(), "wechat" | "minimal")
+        || matches!(manifest.id.as_str(), "wechat" | "minimal" | "feishu")
     {
         return Err("插件 ID、名称、版本或 API 版本不正确，且不能覆盖内置主题".into());
     }
     if !manifest.entry.ends_with(".js") && !manifest.entry.ends_with(".mjs") {
         return Err("插件 entry 必须是预构建的 ES module（.js 或 .mjs）".into());
     }
-    for file in std::iter::once(&manifest.entry)
-        .chain(&manifest.styles)
-        .chain(manifest.default_avatar.iter())
-    {
+    for file in std::iter::once(&manifest.entry).chain(&manifest.styles) {
         if !directory.join(relative_file(file)?).is_file() {
             return Err(format!("插件文件不存在：{file}"));
         }
@@ -250,7 +245,7 @@ pub async fn list_plugins(
     app: tauri::AppHandle,
     webview: Webview,
 ) -> Result<Vec<InstalledPlugin>, String> {
-    if webview.label() != "shell" {
+    if !matches!(webview.label(), "shell" | "settings") {
         let shell = app.get_webview("shell").ok_or("外壳尚未就绪")?;
         let url = webview.url().map_err(|e| e.to_string())?;
         let local = shell.url().map_err(|e| e.to_string())?;
@@ -289,7 +284,7 @@ pub async fn remove_plugin(
 }
 
 pub fn remove_at(root: &Path, id: &str) -> Result<(), String> {
-    if !valid_id(id) || matches!(id, "wechat" | "minimal") {
+    if !valid_id(id) || matches!(id, "wechat" | "minimal" | "feishu") {
         return Err("不能卸载内置主题".into());
     }
     let directory = root.join(id);

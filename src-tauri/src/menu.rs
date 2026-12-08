@@ -129,6 +129,15 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )
 }
 pub fn dispatch(app: &tauri::AppHandle, id: &str) {
+    if id == "close" {
+        if let Some(settings) = app
+            .get_window("settings")
+            .filter(|window| window.is_focused().unwrap_or(false))
+        {
+            let _ = settings.close();
+            return;
+        }
+    }
     if let Some(id) = id
         .strip_prefix("bookmark-open:")
         .and_then(|id| id.parse::<u64>().ok())

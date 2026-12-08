@@ -50,9 +50,16 @@ impl BrowserState {
             .path()
             .app_data_dir()
             .ok()
-            .and_then(|path| std::fs::read(path.join("browser-session.json")).ok())
+            .and_then(|path| std::fs::read(path.join("state/browser-session.json")).ok())
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
+        if let Ok(config) = crate::config_store::general(app) {
+            if let Some(mode) = config.get("openMode") {
+                if let Ok(mode) = serde_json::from_value(mode.clone()) {
+                    session.open_mode = mode;
+                }
+            }
+        }
         if !(0.25..=5.0).contains(&session.zoom) {
             session.zoom = 1.0;
         }
@@ -76,11 +83,17 @@ impl Session {
         let mut changed = false;
         for example in defaults {
             const LEGACY_XHS_CSS: &str = "/* 示例：隐藏小红书的发现入口 */\na#link-guide[href=\"/explore\"] {\n  display: none !important;\n}";
-            if example.domain == "xiaohongshu.com" {
+            const LEGACY_X_CSS: &str = "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}";
+            let legacy_css = match example.domain.as_str() {
+                "xiaohongshu.com" => Some(LEGACY_XHS_CSS),
+                "x.com" => Some(LEGACY_X_CSS),
+                _ => None,
+            };
+            if let Some(legacy_css) = legacy_css {
                 if let Some(existing) = self
                     .site_settings
                     .iter_mut()
-                    .find(|rule| rule.domain == example.domain && rule.css == LEGACY_XHS_CSS)
+                    .find(|rule| rule.domain == example.domain && rule.css == legacy_css)
                 {
                     existing.css = example.css.clone();
                     changed = true;
@@ -107,6 +120,8 @@ impl Session {
     }
     pub fn save(&self, app: &tauri::AppHandle) -> Result<(), String> {
         let directory = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+        let directory = directory.join("state");
         std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
         let temporary = directory.join("browser-session.tmp");
         std::fs::write(
@@ -239,6 +254,46 @@ mod tests {
         assert!(rule.css.contains("visibility: hidden !important"));
         assert!(!rule.enabled);
         assert!(!session.initialize_site_settings_examples());
+    }
+    #[test]
+    fn legacy_x_example_reserves_top_nav_space_without_changing_ua() {
+        let mut session = Session::default();
+        session.initialize_site_settings_examples();
+        let rule = session
+            .site_settings
+            .iter_mut()
+            .find(|rule| rule.domain == "x.com")
+            .unwrap();
+        rule.css = "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}".into();
+        rule.ua_mode = Some(crate::site_settings::UaMode::Mobile);
+        rule.enabled = false;
+        assert!(session.initialize_site_settings_examples());
+        let rule = session
+            .site_settings
+            .iter()
+            .find(|rule| rule.domain == "x.com")
+            .unwrap();
+        assert!(rule.css.contains("TopNavBar"));
+        assert_eq!(rule.ua_mode(), crate::site_settings::UaMode::Mobile);
+        assert!(!rule.enabled);
+        assert!(!session.initialize_site_settings_examples());
+        let rule = session
+            .site_settings
+            .iter_mut()
+            .find(|rule| rule.domain == "x.com")
+            .unwrap();
+        rule.css = format!("{}\n/* user styling */", "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}");
+        let custom = rule.css.clone();
+        assert!(!session.initialize_site_settings_examples());
+        assert_eq!(
+            session
+                .site_settings
+                .iter()
+                .find(|rule| rule.domain == "x.com")
+                .unwrap()
+                .css,
+            custom
+        );
     }
     #[test]
     fn zoom_and_closed_pages_follow_browser_bounds_and_lifo() {

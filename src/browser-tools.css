@@ -24,8 +24,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  background: #f5f5f6;
-  border-bottom: 1px solid #e5e5e7;
+  background: light-dark(#f5f5f6, #292929);
+  border-bottom: 1px solid light-dark(#e5e5e7, #38383a);
 }
 .browser-find [data-slot="input"] {
   min-width: 0;
@@ -33,7 +33,7 @@
   height: 30px;
 }
 .browser-find > span {
-  color: #999;
+  color: light-dark(#999, #929298);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -43,64 +43,9 @@
   min-width: 0;
   padding: 0;
 }
-#browser-history {
-  width: min(680px, calc(100vw - 40px));
-  padding: 0;
-  gap: 0;
-  max-height: calc(100vh - 40px);
-}
-.history-content {
-  padding: 20px;
-  overflow: auto;
-  min-height: 0;
-}
-.history-content > [data-slot="input"] {
-  width: 100%;
-}
-.history-list {
-  margin-top: 14px;
-}
-.history-entry[data-slot="button"] {
-  display: flex;
-  width: 100%;
-  height: auto;
-  min-height: 58px;
-  justify-content: space-between;
-  gap: 16px;
-  border: 0;
-  border-bottom: 1px solid #eee;
-  border-radius: 0;
-  background: transparent;
-  padding: 10px 6px;
-  text-align: left;
-}
-.history-entry > span {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-.history-entry strong,
-.history-entry small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.history-entry strong {
-  font-size: 13px;
-  font-weight: 500;
-}
-.history-entry small,
-.history-entry time {
-  color: #999;
-  font-size: 11px;
-}
-.history-entry time {
-  flex-shrink: 0;
-}
 .history-empty {
   text-align: center;
-  color: #aaa;
+  color: light-dark(#aaa, #929298);
   padding: 26px 0;
   font-size: 12px;
 }
@@ -108,9 +53,9 @@
   width: min(320px, calc(100vw - 24px));
   max-height: min(440px, calc(100vh - 32px));
   padding: 0;
-  border: 1px solid #dedee1;
+  border: 1px solid light-dark(#dedee1, #444446);
   border-radius: 12px;
-  background: #f7f7f8;
+  background: light-dark(#f7f7f8, #242424);
   box-shadow:
     0 12px 36px #00000024,
     0 2px 8px #0000000a;
@@ -122,7 +67,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  background: #f5f5f6;
+  background: light-dark(#f5f5f6, #292929);
 }
 .browser-bookmarks header,
 .browser-bookmarks footer {
@@ -174,7 +119,7 @@
   font-weight: 400;
 }
 .bookmark-entry small {
-  color: #999;
+  color: light-dark(#999, #929298);
   font-size: 11px;
 }
 #bookmark-quick-editor {
@@ -201,7 +146,7 @@
   background: transparent;
 }
 .browser-actions-list [data-slot="menu-shortcut"] {
-  color: #999;
+  color: light-dark(#999, #929298);
 }
 .browser-error-page {
   position: absolute;
@@ -213,8 +158,8 @@
   gap: 12px;
   padding: 32px;
   overflow: auto;
-  background: #f5f5f6;
-  color: #333;
+  background: light-dark(#f5f5f6, #292929);
+  color: light-dark(#333, #d8d8dc);
   text-align: center;
 }
 .browser-error-page h2 {
@@ -227,6 +172,6 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.7;
-  color: #888;
+  color: light-dark(#888, #a0a0a5);
   overflow-wrap: anywhere;
 }

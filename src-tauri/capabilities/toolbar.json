@@ -3,5 +3,13 @@
   "identifier": "shell",
   "description": "Allow only the local shell to receive navigation events.",
   "webviews": ["shell"],
-  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize", "core:window:allow-is-focused"]
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-is-focused",
+    "core:window:allow-set-theme",
+    "core:event:allow-emit-to"
+  ]
 }

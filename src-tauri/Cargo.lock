@@ -2832,9 +2832,11 @@ name = "shellbro"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "base64 0.21.7",
  "block2",
  "mime_guess",
  "objc2",
+ "objc2-app-kit",
  "objc2-foundation",
  "objc2-web-kit",
  "open",

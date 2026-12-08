@@ -1,8 +1,9 @@
 :root {
+  color-scheme: light dark;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
-  color: #202020;
-  background: #f8f8f8;
+  color: light-dark(#202020, #d8d8dc);
+  background: light-dark(#f8f8f8, #1f1f1f);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -14,6 +15,13 @@ body {
 }
 body:not(.start-page) {
   cursor: default;
+}
+body:not(.start-page) [data-contact-id] {
+  cursor: pointer;
+}
+body:not(.start-page) [data-contact-id]:focus-visible {
+  outline: 2px solid light-dark(#3370ff, #4c88ff);
+  outline-offset: -2px;
 }
 body:not(.start-page)
   :where(
@@ -78,4 +86,8 @@ body:not(.start-page),
 body:not(.start-page) *:not([data-browser-slot]):not([data-browser-slot] *) {
   user-select: none;
   -webkit-user-select: none;
+}
+body:not(.start-page):not(.resizing) #address {
+  user-select: text;
+  -webkit-user-select: text;
 }

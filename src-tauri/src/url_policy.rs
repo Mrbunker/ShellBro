@@ -1,6 +1,6 @@
 use crate::browser_state::OpenMode;
 use tauri::Manager;
-pub const CAPTURE: &str = include_str!("url_policy.js");
+pub const CAPTURE: &str = include_str!(concat!(env!("OUT_DIR"), "/url-policy.js"));
 const MARKER: &str = "/*shell-browser-open-mode*/";
 pub fn flag(mode: OpenMode) -> String {
     format!(

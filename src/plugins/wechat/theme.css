@@ -7,8 +7,8 @@
   grid-template-columns:
     var(--rail-width) var(--contacts-width) var(--panel-gap)
     minmax(0, 1fr);
-  background: #f8f8f8;
-  color: #1c1c1c;
+  background: light-dark(#f8f8f8, #1f1f1f);
+  color: light-dark(#1c1c1c, #d8d8dc);
 }
 .wechat-shell .icon {
   width: 18px;
@@ -19,8 +19,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: #e6e6e8;
-  border-right: 1px solid #dededd;
+  background: light-dark(#e6e6e8, #525252);
+  border-right: 1px solid light-dark(#dededd, #525252);
 }
 .window-drag {
   width: 100%;
@@ -34,6 +34,22 @@
   border-radius: 5px;
   flex-shrink: 0;
 }
+.wc-self {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+.wc-self:focus-visible {
+  outline: 2px solid #18ac71;
+  outline-offset: 3px;
+}
 .wc-self .avatar {
   width: 34px;
   height: 34px;
@@ -43,21 +59,61 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 14px;
   margin-top: 22px;
-  color: #70706f;
+  color: light-dark(#70706f, #a5a5a5);
+}
+.wc-nav > span,
+.wc-rail-bottom > span,
+.wc-rail-bottom > [data-ui="settings-button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
 }
 .wc-nav .icon,
 .wc-rail-bottom .icon {
   width: 22px;
   height: 22px;
+  display: block;
 }
 .wc-nav .active {
   color: #07c160;
 }
 .wc-nav .active .icon {
-  fill: #07c160;
-  stroke: #07c160;
+  stroke: none;
+}
+/* Render the original WeChat glyphs at their native 24px design size. */
+.wc-nav .wc-nav-icon {
+  width: 24px;
+  height: 24px;
+}
+.wc-settings[data-slot="button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+.wc-settings:hover {
+  background: light-dark(#dcdedd, #626262);
+}
+.wc-settings:active {
+  background: light-dark(#d2d2d2, #696969);
+}
+.wc-settings > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .wc-rail-bottom {
   margin-top: auto;
@@ -66,16 +122,16 @@
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  color: #70706f;
+  color: light-dark(#70706f, #a5a5a5);
 }
 .wc-contacts {
-  background: #e6e6e8;
+  background: light-dark(#e6e6e8, #2e2e2e);
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 .wc-search {
-  background: #e6e6e8;
+  background: light-dark(#e6e6e8, #2e2e2e);
   height: 52px;
   display: flex;
   align-items: center;
@@ -90,8 +146,8 @@
   height: 26px;
   padding: 0 8px;
   border-radius: 6px;
-  background: #f9f9f9;
-  color: #a0a1a7;
+  background: light-dark(#f9f9f9, #3a3a3a);
+  color: light-dark(#a0a1a7, #929296);
   flex: 1;
   font-size: 13px;
 }
@@ -102,10 +158,10 @@
 .wc-search > .icon {
   width: 16px;
   height: 16px;
-  color: #555;
+  color: light-dark(#555, #a5a5a5);
 }
 .wc-contact-list {
-  background: #eeeef0;
+  background: light-dark(#eeeef0, #2e2e2e);
   overflow-y: auto;
   flex: 1;
   scrollbar-width: none;
@@ -118,23 +174,17 @@
   position: relative;
 }
 .wc-contact {
-  background: #eeeef0;
+  background: light-dark(#eeeef0, #2e2e2e);
 }
 .wc-contact.pinned {
-  background: #e6e6e8;
+  background: light-dark(#e6e6e8, #333333);
+}
+.wc-contact:not(.selected):hover {
+  background: light-dark(#e2e2e4, #393939);
 }
 .contact-avatar {
   position: relative;
   align-self: center;
-}
-.unread-dot {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  top: -3px;
-  right: -3px;
-  background: #fb5555;
 }
 .contact-copy {
   min-width: 0;
@@ -142,9 +192,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  height: 34px;
   align-self: center;
-  gap: 0;
+  gap: 4px;
 }
 .contact-heading {
   height: 18px;
@@ -163,13 +212,13 @@
 }
 .contact-heading time {
   font-size: 10px;
-  color: #999ba3;
+  color: light-dark(#999ba3, #838386);
   white-space: nowrap;
 }
 .contact-preview {
   height: 16px;
   line-height: 16px;
-  color: #9b9da5;
+  color: light-dark(#9b9da5, #838386);
   font-size: 12px;
   display: flex;
   gap: 6px;
@@ -181,12 +230,8 @@
   overflow: hidden;
   flex: 1;
 }
-.contact-preview .icon {
-  height: 14px;
-  width: 14px;
-}
 .wc-contact.selected {
-  background: #18ac71;
+  background: light-dark(#18ac71, #0aa76c);
   color: white;
 }
 .wc-contact.selected time,
@@ -208,7 +253,7 @@
 #contact-splitter:hover,
 #contact-splitter:focus-visible,
 body.resizing #contact-splitter {
-  background: #8884;
+  background: light-dark(#8884, #b0b0b066);
 }
 .wc-chat {
   min-width: 0;
@@ -221,7 +266,7 @@ body.resizing #contact-splitter {
   justify-content: space-between;
   align-items: center;
   padding: 0 24px 0 18px;
-  border-bottom: 1px solid #eeeeef;
+  border-bottom: 1px solid light-dark(#eeeeef, #292929);
 }
 .wc-header h1 {
   margin: 0;
@@ -232,7 +277,7 @@ body.resizing #contact-splitter {
   display: flex;
   align-items: center;
   gap: 19px;
-  color: #505050;
+  color: light-dark(#505050, #a5a5a5);
 }
 .wc-header-tools > span {
   display: flex;
@@ -260,9 +305,9 @@ body.resizing #contact-splitter {
 }
 .wc-composer {
   margin: 8px;
-  border: 1px solid #dcdcdc;
+  border: 1px solid light-dark(#dcdcdc, #383838);
   border-radius: 9px;
-  box-shadow: 0 0 0 1px #ededed;
+  box-shadow: 0 0 0 1px light-dark(#ededed, #303030);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -282,7 +327,7 @@ body.resizing #contact-splitter {
   height: 24px;
   box-shadow: none;
   outline: none;
-  color: #242424;
+  color: light-dark(#242424, #d8d8dc);
 }
 .wc-composer-bottom {
   display: flex;
@@ -295,7 +340,7 @@ body.resizing #contact-splitter {
   display: flex;
   align-items: center;
   gap: 17px;
-  color: #555;
+  color: light-dark(#555, #a5a5a5);
 }
 .wc-compose-tools .icon {
   width: 18px;
@@ -305,7 +350,7 @@ body.resizing #contact-splitter {
   display: flex;
   align-items: center;
   gap: 17px;
-  color: #555;
+  color: light-dark(#555, #a5a5a5);
 }
 .wc-compose-right > .icon {
   width: 22px;
@@ -317,13 +362,32 @@ body.resizing #contact-splitter {
   align-items: center;
   height: 28px;
   width: 48px;
-  color: #a5a5a5;
-  background: #ededed;
+  color: light-dark(#a5a5a5, #77777a);
+  background: light-dark(#ededed, #303030);
   border-radius: 6px;
   font-size: 12px;
+  font-family: inherit;
+  border: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+.wc-send:not(:disabled) {
+  background: #07c160;
+  color: #fff;
+  cursor: pointer;
+}
+.wc-send:not(:disabled):hover {
+  background: #06b45a;
+}
+.wc-send:not(:disabled):active {
+  background: #059f50;
+}
+.wc-send:focus-visible {
+  outline: 2px solid #07c160;
+  outline-offset: 2px;
 }
 body[data-theme="wechat"] {
-  background: #f8f8f8;
+  background: light-dark(#f8f8f8, #1f1f1f);
 }
 .wc-messages {
   display: flex;
@@ -346,7 +410,7 @@ body[data-theme="wechat"] {
   padding: 8px 11px;
   font-size: 14px;
   line-height: 1.5;
-  background: #ededf0;
+  background: light-dark(#ededf0, #2e2e2e);
   border-radius: 7px;
   max-width: calc(100% - 50px);
   overflow-wrap: anywhere;
@@ -365,7 +429,8 @@ body[data-theme="wechat"] {
   flex-direction: row-reverse;
 }
 .outgoing .wc-bubble {
-  background: #9aef94;
+  color: light-dark(#1c1c1c, #f0fff5);
+  background: light-dark(#9aef94, #1f8c55);
 }
 .outgoing .wc-bubble::before {
   left: auto;
@@ -373,9 +438,30 @@ body[data-theme="wechat"] {
 }
 .wc-time {
   text-align: center;
-  color: #a0a0a8;
+  color: light-dark(#a0a0a8, #838386);
   font-size: 11px;
   margin: 12px 0 5px;
+}
+.wc-message-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: calc(100% - 50px);
+}
+.wc-message-content .wc-bubble {
+  max-width: 100%;
+  white-space: pre-wrap;
+}
+.wc-sender-name {
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: light-dark(#888890, #9a9a9f);
+  overflow-wrap: anywhere;
+}
+.outgoing .wc-message-content {
+  align-items: flex-end;
 }
 @media (max-width: 980px) {
   .wc-header-tools {
@@ -411,8 +497,12 @@ body[data-theme="wechat"] {
   justify-content: center;
 }
 .wc-tool-button:hover {
-  background: #e6e6e8;
+  background: light-dark(#e6e6e8, #2e2e2e);
 }
 .wc-tool-button:active {
-  background: #dcdcde;
+  background: light-dark(#dcdcde, #414141);
+}
+
+:root[data-color-scheme="dark"] .wechat-shell .reference-icon {
+  filter: brightness(0) invert(0.65);
 }

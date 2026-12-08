@@ -2,8 +2,17 @@ use crate::window_state::{WindowSize, MIN_HEIGHT, MIN_WIDTH};
 use tauri::{LogicalPosition, Manager, WebviewUrl};
 
 pub fn on_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if window.label() == "settings" {
+        crate::settings_window::on_event(window, event);
+        return;
+    }
     if window.label() != "main" {
         return;
+    }
+    if matches!(event, tauri::WindowEvent::Destroyed) {
+        if let Some(settings) = window.app_handle().get_window("settings") {
+            let _ = settings.close();
+        }
     }
     let tauri::WindowEvent::Resized(size) = event else {
         return;
@@ -27,7 +36,7 @@ pub fn on_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             width: size.width,
             height: size.height,
         }
-        .save(&directory.join("window-size.json"))
+        .save(&directory.join("state/window-size.json"))
     })();
     if let Err(error) = result {
         eprintln!("保存窗口尺寸失败：{error}");
@@ -42,7 +51,7 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         .path()
         .app_data_dir()
         .ok()
-        .map(|directory| WindowSize::load(&directory.join("window-size.json")))
+        .map(|directory| WindowSize::load(&directory.join("state/window-size.json")))
         .unwrap_or_default();
     let builder = tauri::window::WindowBuilder::new(app, "main")
         .title("ShellBro")

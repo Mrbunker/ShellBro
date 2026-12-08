@@ -9,7 +9,7 @@
   },
   {
     "domain": "x.com",
-    "css": "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}",
+    "css": "/* 示例：隐藏 X 左侧导航、右侧栏及底部导航 */\nheader[role=\"banner\"],\n[data-testid=\"sidebarColumn\"],\n[data-testid=\"BottomBar\"] {\n  display: none !important;\n}\n\n/* 主内容居中 */\n[data-testid=\"primaryColumn\"] {\n  margin-inline: auto !important;\n}\n\n/* 移动端固定顶栏不占文档空间，为动态列表预留高度 */\nbody:has([data-testid=\"TopNavBar\"]) [data-testid=\"primaryColumn\"] {\n  padding-top: 53px !important;\n}\nbody:has([data-testid=\"TopNavBar\"] [role=\"tablist\"]) [data-testid=\"primaryColumn\"] {\n  padding-top: 107px !important;\n}",
     "ua": "",
     "uaMode": "inherit",
     "enabled": true,
